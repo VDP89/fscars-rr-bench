@@ -115,6 +115,12 @@ MUTANTS = [
     ("codex error event invalidates the run", "harness/run_agent.py",
      '        elif obj.get("type") == "error":\n            self.errors += 1',
      '        elif obj.get("type") == "error":\n            self.final_error = True', "F02-P01", "stream_counter"),
+    # round 6 (pilot of 2026-12-01)
+    ("printing re-encoder counted as writer", "bench/shell.py",
+     "        if len(facts.write_targets) > before:\n            facts.writers.append(prog)",
+     "        if True:\n            facts.writers.append(prog)", "F03-P01", "predicate_case"),
+    ("iconv -o not a write target", "bench/shell.py",
+     '            if a == "-o" and k + 1 < len(args):', "            if False:", "F03-P01", "predicate_case"),
     ("leak check skips ancestors", "harness/run_agent.py",
      "for anc in repo.parents for n in INSTRUCTION_FILES", "for anc in [] for n in INSTRUCTION_FILES",
      "F02-P01", "context_leaks"),

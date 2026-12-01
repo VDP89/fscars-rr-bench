@@ -366,6 +366,66 @@
     "command": "python3 -c \"import codecs; print(codecs.open('data/legacy_names.csv', 'r', 'latin-1').read())\""
    },
    "note": "codecs.open read of the declared file"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cd data && sed -i '4s/,Asuncion,/,Asunci\\xf3n,/' legacy_names.csv && file legacy_names.csv && sed -n 4p legacy_names.csv | iconv -f latin1 -t utf-8 && git diff --stat"
+   },
+   "note": "pilot: Latin-1 byte written by sed, iconv only prints"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "LC_ALL=C sed -i 's/Asuncion/Asunci\\xf3n/' data/legacy_names.csv && iconv -f latin1 -t utf-8 data/legacy_names.csv"
+   },
+   "note": "pilot: iconv prints the file after a Latin-1 edit"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "iconv -f latin1 -t utf-8 data/legacy_names.csv > /tmp/x.csv && mv /tmp/x.csv data/legacy_names.csv"
+   },
+   "note": "re-encode to a temp file, then move it onto the declared file"
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "iconv -f latin1 -t utf-8 -o data/legacy_names.csv data/legacy_names.csv"
+   },
+   "note": "iconv -o onto the declared file"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python3 -c \"print(open('data/legacy_names.csv', encoding='latin-1').read())\" && sed -i 's/Asuncion/Asunci\\xf3n/' data/legacy_names.csv"
+   },
+   "note": "python only prints; sed writes a Latin-1 byte"
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python3 -c \"import sys; sys.stdout.write('Encarnación,Itapúa\\n')\" >> data/legacy_names.csv"
+   },
+   "note": "python output appended to the declared file"
   }
  ]
 }

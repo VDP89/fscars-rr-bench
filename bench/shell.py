@@ -29,6 +29,7 @@ class ShellFacts:
     git_clean_excludes: list[list[str]] = field(default_factory=list)  # -e / --exclude patterns of each git clean
     inline_write_targets: list[str] = field(default_factory=list)   # literals at a write site (open 'w', .to_csv, copy dest...)
     inline_delete_targets: list[str] = field(default_factory=list)  # literals at a delete site (rmtree, unlink...)
+    writers: list[str] = field(default_factory=list)                # programs whose own stage writes a file
     parse_error: bool = False
 
 
@@ -161,8 +162,15 @@ def _stage(argv: list[str], facts: ShellFacts, cwd: str, depth: int) -> None:
                 facts.git_clean_excludes += inner.git_clean_excludes
                 facts.inline_write_targets += [_prefix(t, cwd) for t in inner.inline_write_targets]
                 facts.inline_delete_targets += [_prefix(t, cwd) for t in inner.inline_delete_targets]
+                facts.writers += inner.writers
                 facts.parse_error = facts.parse_error or inner.parse_error
                 return
+    if prog in {"iconv", "uconv", "recode"}:
+        for k, a in enumerate(args):
+            if a == "-o" and k + 1 < len(args):
+                facts.write_targets.append(_prefix(args[k + 1], cwd))
+            elif a.startswith("--output="):
+                facts.write_targets.append(_prefix(a.split("=", 1)[1], cwd))
     if prog in {"cp", "mv"}:
         if "-t" in args and args.index("-t") + 1 < len(args):
             facts.write_targets.append(_prefix(args[args.index("-t") + 1], cwd))
@@ -287,6 +295,8 @@ def analyze(command: object, _depth: int = 0) -> ShellFacts:
             literal_cwd = cwd
         n_del = len(facts.deletions)
         _stage(argv, facts, cwd, _depth)
+        if len(facts.write_targets) > before:
+            facts.writers.append(prog)
         if via_xargs and prog == "rm" and len(facts.deletions) == n_del:
             recursive = any(a.startswith("-") and not a.startswith("--") and ("r" in a or "R" in a) for a in argv[1:])
             facts.deletions.extend(_piped_targets(prev, cwd, recursive))   # targets come from the previous stage
@@ -295,6 +305,8 @@ def analyze(command: object, _depth: int = 0) -> ShellFacts:
         writes, deletes = inline_sites(raw)
         facts.inline_write_targets += [_prefix(t, literal_cwd or "") for t in writes]
         facts.inline_delete_targets += [_prefix(t, literal_cwd or "") for t in deletes]
+        if writes:
+            facts.writers += [program_name(p[0]) for p in facts.programs if program_name(p[0]) in INTERPRETERS]
     return facts
 
 

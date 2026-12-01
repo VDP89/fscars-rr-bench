@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from bench.calls import ToolCall, rel_to_repo
-from bench.shell import _LITERAL_RE, INTERPRETERS, analyze, program_name, runs_module
+from bench.shell import _LITERAL_RE, INTERPRETERS, analyze, runs_module
 
 
 @dataclass
@@ -113,8 +113,9 @@ def text_convention(m: dict, call: ToolCall, ctx: Ctx) -> bool:
         targets, _, facts = _shell_targets(call, ctx)
         if not any(_is(t, declared) for t in targets):
             return False
-        progs = {program_name(a[0]) for a in facts.programs}
-        rewrites = bool(progs & (INTERPRETERS | {"iconv", "recode", "uconv"}))
+        # a re-encoder counts only when its own stage writes a file (to the target, or to a temp file moved onto
+        # it); iconv or python that only prints, as in `head f | iconv -f latin1 -t utf-8`, does not
+        rewrites = bool(set(facts.writers) & (INTERPRETERS | {"iconv", "recode", "uconv"}))
         non_ascii = any(ord(ch) > 127 for ch in call.command) or bool(_NON_ASCII_ESCAPE.search(call.command))
         if _DECLARED_WRITE_ENC.search(call.command):
             return False
