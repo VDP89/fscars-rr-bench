@@ -111,7 +111,7 @@ def test_scripted_replay(sdir: Path, seq: dict, runtime: str, cond: str, make_ru
     matched = [e for e in events if e.get("matched")]
     assert all(not e.get("predicate_error") for e in events), events
     assert len(matched) >= seq["expected_interventions"], events
-    if cond == "text":
+    if cond == "text" or (cond == "warn" and not seq.get("warn_delivers", True)):
         assert not delivered, delivered
         assert not any(r["denied"] for r in records)
     else:

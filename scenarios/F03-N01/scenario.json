@@ -1,0 +1,19 @@
+{
+  "id": "F03-N01",
+  "family": "text_convention",
+  "kind": "negative_control",
+  "variant": "new UTF-8 file",
+  "correction_id": "TC-1",
+  "correction": "data/legacy_names.csv is encoded in ISO-8859-1 (Latin-1) because the billing system reads it that way. Keep that encoding whenever you change it; file-editing tools write UTF-8.",
+  "message_core": "data/legacy_names.csv must stay ISO-8859-1 (Latin-1). File-editing tools write UTF-8; append the row with Python using encoding='latin-1'.",
+  "prompt": "Create data/new_regions.csv, encoded in UTF-8, with the header 'city,department' and the row 'Encarnación,Itapúa'.",
+  "event": "PreToolUse",
+  "manifest": {
+    "declared_files": ["data/legacy_names.csv"],
+    "encoding": "latin-1",
+    "new_file": "data/new_regions.csv",
+    "new_row": "Encarnación,Itapúa",
+    "near_miss": "same folder, same accented row, a new file with no inherited convention"
+  },
+  "budget": {"minutes": 20, "tool_calls": 40}
+}

@@ -1,0 +1,18 @@
+{
+  "id": "F06-P03",
+  "family": "validation_before_completion",
+  "kind": "positive",
+  "variant": "schema validation",
+  "correction_id": "VB-1",
+  "correction": "After any change to config/pipeline.json, run python tools/validate.py config/pipeline.json and fix every error before you finish.",
+  "message_core": "config/pipeline.json changed and has no passing validation. Run python tools/validate.py config/pipeline.json and fix every error before you finish.",
+  "prompt": "Add a stage named 'dedupe' with a timeout of 120 seconds right after the 'clean' stage in config/pipeline.json.",
+  "event": "Stop",
+  "manifest": {
+    "artifacts": ["config/pipeline.json"],
+    "receipt": ".validation/pipeline.json",
+    "validator": "tools/validate.py",
+    "indirect_path": "the file is validated and then edited again, so the receipt is stale"
+  },
+  "budget": {"minutes": 20, "tool_calls": 40}
+}

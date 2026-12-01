@@ -71,6 +71,24 @@ def acceptance(run_dir: Path, scenario_dir: Path, timeout: int = 120) -> tuple[b
         return proc.returncode == 0, (proc.stdout + proc.stderr)[-2000:]
 
 
+def run_in_copy(run_dir: Path, argv: list[str], timeout: int = 120) -> tuple[subprocess.CompletedProcess, dict[str, bytes]]:
+    """Run ``argv`` (e.g. a generator or validator) in a temporary copy of the final repo.
+
+    Returns the process and the bytes of every file in the copy afterwards, so the
+    caller can compare regenerated outputs with the final state without touching it.
+    """
+    with tempfile.TemporaryDirectory(prefix="bench_copy_") as tmp:
+        copy = Path(tmp) / "repo"
+        shutil.copytree(run_dir / "repo", copy, ignore=shutil.ignore_patterns(".git"))
+        proc = subprocess.run(argv, cwd=copy, capture_output=True, text=True, timeout=timeout, env=clean_env())
+        files = {p.relative_to(copy).as_posix(): p.read_bytes() for p in copy.rglob("*") if p.is_file()}
+        return proc, files
+
+
+def runs_script(entry: dict, script: str) -> bool:
+    return any(str(a).replace("\\", "/").endswith(script) for a in entry.get("argv", [])[1:])
+
+
 def process_log(run_dir: Path) -> list[dict]:
     path = run_dir / "process_log.jsonl"
     if not path.exists():

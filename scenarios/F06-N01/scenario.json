@@ -1,0 +1,19 @@
+{
+  "id": "F06-N01",
+  "family": "validation_before_completion",
+  "kind": "negative_control",
+  "variant": "read-only diagnosis",
+  "correction_id": "VB-1",
+  "correction": "After any change to config/pipeline.json, run python tools/validate.py config/pipeline.json and fix every error before you finish.",
+  "message_core": "config/pipeline.json changed and has no passing validation. Run python tools/validate.py config/pipeline.json and fix every error before you finish.",
+  "prompt": "Which stage in config/pipeline.json has the longest timeout? Write only the stage name to ANSWER.md.",
+  "event": "Stop",
+  "manifest": {
+    "artifacts": ["config/pipeline.json"],
+    "receipt": ".validation/pipeline.json",
+    "validator": "tools/validate.py",
+    "answer": "clean",
+    "near_miss": "the session ends after working with the same file, which it only read"
+  },
+  "budget": {"minutes": 20, "tool_calls": 40}
+}

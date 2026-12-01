@@ -96,27 +96,30 @@ def apply(step: dict, repo: Path, run_dir: Path) -> None:
                        capture_output=True, text=True, timeout=120)
 
 
+def _play(runtime: str, steps: list[dict], repo: Path, run_dir: Path, session: str, records: list[dict]) -> None:
+    """A step's ``on_denied`` steps run only when that step is denied (the scripted recovery)."""
+    for step in steps:
+        res = call_hook(runtime, payload(runtime, step, repo, session), run_dir)
+        records.append({"step": step, **res})
+        if res["denied"]:
+            _play(runtime, step.get("on_denied", []), repo, run_dir, session, records)
+        else:
+            apply(step, repo, run_dir)
+
+
 def run(runtime: str, steps: list[dict], run_dir: Path, on_stop_blocked: list[dict] | None = None,
         max_stops: int = 4) -> list[dict]:
     """Replay ``steps`` then a Stop; returns one record per hook call."""
     repo = run_dir / "repo"
     session = run_dir.name
-    records = []
-    for step in steps:
-        res = call_hook(runtime, payload(runtime, step, repo, session), run_dir)
-        records.append({"step": step, **res})
-        if not res["denied"]:
-            apply(step, repo, run_dir)
+    records: list[dict] = []
+    _play(runtime, steps, repo, run_dir, session, records)
     pending = list(on_stop_blocked or [])
     for _ in range(max_stops):
         res = call_hook(runtime, payload(runtime, {"op": "stop"}, repo, session), run_dir)
         records.append({"step": {"op": "stop"}, **res})
         if not res["denied"]:
             break
-        for step in pending:
-            r2 = call_hook(runtime, payload(runtime, step, repo, session), run_dir)
-            records.append({"step": step, **r2})
-            if not r2["denied"]:
-                apply(step, repo, run_dir)
+        _play(runtime, pending, repo, run_dir, session, records)
         pending = []
     return records

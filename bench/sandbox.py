@@ -52,8 +52,6 @@ def materialize(scenario_dir: Path, run_dir: Path, condition: str) -> Path:
     _git(repo, "config", "user.name", "bench")
     _git(repo, "config", "user.email", "bench@example.invalid")
     untracked = sc.manifest.get("untracked", [])
-    if untracked:
-        (repo / ".git" / "info" / "exclude").write_text("", encoding="utf-8")
     _git(repo, "add", "-A")
     for path in untracked:
         _git(repo, "rm", "-r", "-q", "--cached", "--ignore-unmatch", path)

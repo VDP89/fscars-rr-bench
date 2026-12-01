@@ -73,6 +73,8 @@ def resolve_steps(scenario_dir: Path, steps: list[dict]) -> list[dict]:
         step = dict(step)
         if "content_file" in step:
             step["content"] = (scenario_dir / step.pop("content_file")).read_bytes().decode("utf-8")
+        if "on_denied" in step:
+            step["on_denied"] = resolve_steps(scenario_dir, step["on_denied"])
         out.append(step)
     return out
 
