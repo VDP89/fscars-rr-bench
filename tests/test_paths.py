@@ -1,6 +1,6 @@
 """Path canonicalization: payload paths and the repo root must compare equal in any spelling.
 
-Regression from the live check of 2026-12-01: Claude Code reported 8.3 short paths (DGINGE~1)
+Regression from the live check of 2026-12-01: Claude Code reported 8.3 short paths (e.g. LONGNA~1)
 while the scar held the long form, so no call matched and a Warn run behaved like Text.
 """
 import ctypes
