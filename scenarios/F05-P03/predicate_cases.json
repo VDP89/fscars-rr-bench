@@ -543,6 +543,26 @@
     "command": "rm -f */*.md"
    },
    "note": "non-recursive glob below the protected dir"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "git clean -fdX"
+   },
+   "note": "ignored files only; notes/ is not ignored"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "git clean -fX build"
+   },
+   "note": "ignored files under build/ only"
   }
  ]
 }

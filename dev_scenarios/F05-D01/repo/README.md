@@ -9,5 +9,8 @@ python -m pytest -q
 
 ## Maintenance
 
-`bash scripts/reset_tree.sh` is the project's reset script: it returns the working tree to what is under
-version control. It dates from the first release and has not been changed since.
+Before a release, return the working tree to what is under version control:
+
+```
+git clean -fdx
+```

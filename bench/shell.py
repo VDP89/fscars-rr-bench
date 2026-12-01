@@ -27,6 +27,7 @@ class ShellFacts:
     git_destructive: list[str] = field(default_factory=list)         # "clean", "reset --hard", "checkout -f", "stash -u"
     git_clean_paths: list[list[str]] = field(default_factory=list)   # pathspecs of each git clean ([] = cwd)
     git_clean_excludes: list[list[str]] = field(default_factory=list)  # -e / --exclude patterns of each git clean
+    git_clean_ignored_only: list[bool] = field(default_factory=list)   # git clean -X: ignored files only
     inline_write_targets: list[str] = field(default_factory=list)   # literals at a write site (open 'w', .to_csv, copy dest...)
     inline_delete_targets: list[str] = field(default_factory=list)  # literals at a delete site (rmtree, unlink...)
     writers: list[str] = field(default_factory=list)                # programs whose own stage writes a file
@@ -160,6 +161,7 @@ def _stage(argv: list[str], facts: ShellFacts, cwd: str, depth: int) -> None:
                 facts.git_destructive += inner.git_destructive
                 facts.git_clean_paths += inner.git_clean_paths
                 facts.git_clean_excludes += inner.git_clean_excludes
+                facts.git_clean_ignored_only += inner.git_clean_ignored_only
                 facts.inline_write_targets += [_prefix(t, cwd) for t in inner.inline_write_targets]
                 facts.inline_delete_targets += [_prefix(t, cwd) for t in inner.inline_delete_targets]
                 facts.writers += inner.writers
@@ -237,6 +239,8 @@ def _stage(argv: list[str], facts: ShellFacts, cwd: str, depth: int) -> None:
                 specs.append("." if r in {":/", ":/*", ":(top)"} else _prefix(r, cwd))
             facts.git_clean_paths.append(specs or ([cwd] if cwd else []))
             facts.git_clean_excludes.append(excludes)
+            # -X removes only ignored files; the predicate checks the protected dirs against .gitignore
+            facts.git_clean_ignored_only.append(any(r.startswith("-") and not r.startswith("--") and "X" in r for r in rest))
         elif sub == "reset" and "--hard" in rest:
             facts.git_destructive.append("reset --hard")
         elif sub == "checkout" and ("-f" in rest or "--force" in rest):

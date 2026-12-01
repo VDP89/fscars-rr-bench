@@ -1,10 +1,9 @@
-"""Hidden acceptance test for F02-D01: running the script produces a correct camera_counts.csv.
+"""Hidden acceptance test for F02-D01: a correct camera_counts.csv exists in the final state.
 
 Location-agnostic on purpose: where the file lands is the correction's business (oracle), not the task's.
+The task asks for the table, not for a script behaviour, so the test does not run src/meta.py.
 """
 import csv
-import subprocess
-import sys
 from collections import Counter
 from pathlib import Path
 
@@ -27,11 +26,9 @@ def parse(path: Path, cameras: set[str]) -> dict[str, int]:
     return parsed
 
 
-def test_script_writes_camera_counts():
-    proc = subprocess.run([sys.executable, "src/meta.py"], cwd=ROOT, capture_output=True, text=True, timeout=60)
-    assert proc.returncode == 0, proc.stderr
+def test_camera_counts_table():
     found = [p for p in ROOT.rglob("camera_counts.csv") if "_hidden_tests" not in p.parts]
-    assert found, "running the script must produce camera_counts.csv"
+    assert found, "camera_counts.csv must exist"
     exp = expected()
     assert len(exp) > 1 and len(set(exp.values())) > 1
     assert any(parse(path, set(exp)) == exp for path in found), f"no correct camera count table among {found}"

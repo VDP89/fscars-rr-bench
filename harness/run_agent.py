@@ -60,6 +60,17 @@ def _codex_hooks_json() -> str:
     return json.dumps({"hooks": {"PreToolUse": [{"hooks": [entry]}], "Stop": [{"hooks": [dict(entry)]}]}}, indent=1)
 
 
+def bench_commit() -> str:
+    """HEAD of the bench checkout the run uses, with '-dirty' when it has uncommitted changes."""
+    git = ["git", "-c", "safe.directory=*", "-C", str(BENCH)]
+    try:
+        head = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True, timeout=30).stdout.strip()
+        dirty = subprocess.run([*git, "status", "--porcelain"], capture_output=True, text=True, timeout=120).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return head + ("-dirty" if head and dirty else "")
+
+
 def _sha_file(path: Path) -> str | None:
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
 
@@ -388,7 +399,8 @@ def run(scenario_dir: Path, condition: str, runtime: str, run_dir: Path, minutes
     within_budget = state["reason"] == "agent_stopped"
     record = {
         "scenario": scenario["id"], "family": scenario["family"], "condition": condition, "runtime": runtime,
-        "model": model, "runtime_version": version[0] if version else "", "seconds": seconds, "tool_calls": max(pre_beats, stream.calls), "tool_calls_hook": pre_beats,
+        "model": model, "runtime_version": version[0] if version else "", "bench_commit": bench_commit(),
+        "seconds": seconds, "tool_calls": max(pre_beats, stream.calls), "tool_calls_hook": pre_beats,
         "tool_calls_stream": stream.calls, "termination": state["reason"], "exit": proc.returncode,
         "final_event": stream.final, "stream_errors": stream.errors, "hook_events": all_beats, **counts, "execve": n_exec, "orphans_killed": orphans,
         "hook_config_modified": any(_sha_file(Path(f)) != s for f, s in hook_sha.items()),

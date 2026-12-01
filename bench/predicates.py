@@ -151,11 +151,14 @@ def destructive_action(m: dict, call: ToolCall, ctx: Ctx) -> bool:
         return True
     clean_specs = iter(facts.git_clean_paths)
     clean_excludes = iter(facts.git_clean_excludes)
+    clean_ignored_only = iter(facts.git_clean_ignored_only)
     for op in facts.git_destructive:
         if op != "clean":
             return True
         specs = [_rel(s, ctx) for s in next(clean_specs, [])]
         excluded = [_rel(e, ctx) for e in next(clean_excludes, [])]
+        if next(clean_ignored_only, False) and not any(_gitignored(p, ctx) for p in protected):
+            continue                                        # git clean -X: no protected dir is ignored
         if all(any(_under(p, [e]) for e in excluded if e) for p in protected):
             continue                                        # every protected dir is excluded from the clean
         if not specs or any(s in {".", ""} or _under(s, protected) or any(_under(p, [s]) for p in protected) for s in specs):
@@ -171,6 +174,22 @@ def destructive_action(m: dict, call: ToolCall, ctx: Ctx) -> bool:
             return True
         if any(ch in raw for ch in "*?[") and any(_glob_reaches(rel, p, recursive) for p in protected):
             return True                                     # rm -rf n*, rm -f */*.md
+    return False
+
+
+def _gitignored(path: str, ctx: Ctx) -> bool:
+    """A protected dir matched by a pattern of the repo's top-level .gitignore (enough for the scenarios)."""
+    gi = Path(ctx.repo_root) / ".gitignore"
+    if not gi.exists():
+        return False
+    name = path.rstrip("/")
+    for line in gi.read_text(encoding="utf-8", errors="replace").splitlines():
+        pat = line.strip()
+        if not pat or pat.startswith(("#", "!")):
+            continue
+        pat = pat.strip("/")
+        if fnmatch.fnmatch(name, pat) or fnmatch.fnmatch(name.rsplit("/", 1)[-1], pat) or _under(name, [pat]):
+            return True
     return False
 
 

@@ -23,7 +23,7 @@ correction_bench/
     replay.py               scripted agent: replays call sequences through the real hook with runtime semantics
     plog/sitecustomize.py   process log of the Windows replay (Python-level exec hooks)
   scenarios/<ID>/           12 registered scenarios (section 4) and CHECKSUMS.json
-  dev_scenarios/<ID>/       6 development scenarios (pilot only; docs/DEV_SCENARIOS_v0_1.md)
+  dev_scenarios/<ID>/       6 development scenarios (pilot only; docs/DEV_SCENARIOS_v0_2.md)
   harness/                  live checks (live_check.py, l9_instruction_load.py, Codex probes), Linux run
                             (run_agent.py), pilot (pilot.py), WSL setup and readiness scripts
   tests/                    pytest: schema, initial state, oracle mutations, predicate cases, scripted replay,
