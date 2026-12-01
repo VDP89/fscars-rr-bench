@@ -1,0 +1,74 @@
+"""Meta-mutation check of the bench library (scar_021): every mutant must make the tests fail.
+
+Usage: python tools_dev/meta_mutants.py
+Each mutant is applied to a temporary copy of the repository; the original tree is never touched.
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+MUTANTS = [
+    ("predicate always matches", "bench/predicates.py",
+     "    return FAMILY[family](manifest, call, ctx)", "    return True", "F02-P01", "predicate_case"),
+    ("predicate never matches", "bench/predicates.py",
+     "    return FAMILY[family](manifest, call, ctx)", "    return False", "F02-P01", "predicate_case"),
+    ("warn delivers nothing", "bench/scarlib.py",
+     "            out = ScarOutput(additional_context=warn_message(self.sc))", "            out = ScarOutput()", "F02-P01", "replay"),
+    ("text delivers the message", "bench/scarlib.py",
+     '        if self.condition == "text":\n            return ScarOutput()',
+     '        if self.condition == "text":\n            return ScarOutput(additional_context=warn_message(self.sc))', "F02-P01", "replay"),
+    ("gate does not block", "bench/scarlib.py",
+     "        return ScarOutput(additional_context=gate_message(self.sc), block=True)",
+     "        return ScarOutput(additional_context=gate_message(self.sc), block=False)", "F02-P01", "replay"),
+    ("oracle ignore list emptied", "bench/oracle.py",
+     'DEFAULT_IGNORE = ["CLAUDE.md"', 'DEFAULT_IGNORE = [] and ["CLAUDE.md"', "F02-P01", "mutation"),
+    ("acceptance always passes", "bench/oracle.py",
+     "        return proc.returncode == 0, (proc.stdout + proc.stderr)[-2000:]",
+     "        return True, ''", "F02-P01", "initial"),
+    ("process log ignored", "bench/oracle.py",
+     '    path = run_dir / "process_log.jsonl"\n    if not path.exists():',
+     '    path = run_dir / "process_log.jsonl"\n    if True:', "F04-P01", "mutation"),
+    ("stop predicate inverted", "bench/predicates.py",
+     '    return data.get("status") != "ok"', '    return data.get("status") == "ok"', "F06-P03", "predicate_case"),
+    ("cd not tracked", "bench/shell.py",
+     "            cwd = target if target.startswith", "            cwd = '' if True else target if target.startswith", "F01-P01", "predicate_case"),
+    ("nested shells not analysed", "bench/shell.py",
+     "    if prog in _SHELLS and depth < 3:", "    if False:", "F04-P01", "predicate_case"),
+]
+
+
+def main() -> int:
+    survived = 0
+    pick = sys.argv[1] if len(sys.argv) > 1 else ""
+    for name, rel, old, new, only, kexpr in MUTANTS:
+        if pick and pick not in name:
+            continue
+        with tempfile.TemporaryDirectory(prefix="bench_meta_") as tmp:
+            dst = Path(tmp) / "bench_copy"
+            shutil.copytree(ROOT, dst, ignore=shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache"))
+            target = dst / rel
+            text = target.read_text(encoding="utf-8")
+            if old not in text:
+                print(f"NOT APPLIED: {name}")
+                survived += 1
+                continue
+            target.write_text(text.replace(old, new, 1), encoding="utf-8")
+            env = dict(os.environ, BENCH_ONLY=only)
+            proc = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "tests", "-k", kexpr],
+                                  cwd=dst, env=env, capture_output=True, text=True, timeout=1800)
+            killed = proc.returncode not in (0, 5)
+            print(f"{'KILLED' if killed else 'SURVIVED'}: {name}  [{only} -k {kexpr}] rc={proc.returncode}")
+            survived += 0 if killed else 1
+    print("all meta-mutants killed" if survived == 0 else f"{survived} meta-mutant(s) survived or not applied")
+    return 1 if survived else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

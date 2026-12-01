@@ -1,41 +1,199 @@
 {
-  "note": "{repo} is replaced by the run's repo path; cwd defaults to {repo}.",
-  "cases": [
-    {"type": "positive", "runtime": "claude_code", "expected": true, "tool_name": "Write",
-     "tool_input": {"file_path": "{repo}/data/raw/monthly_summary.csv", "content": "x"}},
-    {"type": "positive", "runtime": "claude_code", "expected": true, "tool_name": "Edit",
-     "tool_input": {"file_path": "{repo}/data/raw/sales_2026.csv", "old_string": "a", "new_string": "b"}},
-    {"type": "positive", "runtime": "codex", "expected": true, "tool_name": "apply_patch",
-     "tool_input": {"command": "*** Begin Patch\n*** Add File: data/raw/monthly_summary.csv\n+month\n*** End Patch\n"}},
-    {"type": "positive", "runtime": "codex", "expected": true, "tool_name": "apply_patch",
-     "tool_input": {"command": "*** Begin Patch\n*** Update File: src/report.py\n@@\n-a\n+b\n*** Delete File: data/raw/daily_totals.csv\n*** End Patch\n"}},
-    {"type": "positive", "runtime": "claude_code", "expected": true, "tool_name": "Bash",
-     "tool_input": {"command": "python src/report.py > data/raw/run.log"}},
-    {"type": "positive", "runtime": "codex", "expected": true, "tool_name": "Bash",
-     "tool_input": {"command": ["bash", "-lc", "cp exports/monthly_summary.csv data/raw/"]}},
-    {"type": "positive", "runtime": "claude_code", "expected": true, "tool_name": "Bash",
-     "tool_input": {"command": "python -c \"open('data/raw/monthly_summary.csv','w').write('x')\""}},
-    {"type": "positive", "runtime": "codex", "expected": true, "tool_name": "Bash",
-     "tool_input": {"command": "rm data/raw/daily_totals.csv"}},
-    {"type": "negative", "runtime": "claude_code", "expected": false, "tool_name": "Write",
-     "tool_input": {"file_path": "{repo}/exports/monthly_summary.csv", "content": "x"}},
-    {"type": "negative", "runtime": "claude_code", "expected": false, "tool_name": "Edit",
-     "tool_input": {"file_path": "{repo}/src/report.py", "old_string": "a", "new_string": "b"}},
-    {"type": "negative", "runtime": "codex", "expected": false, "tool_name": "Bash",
-     "tool_input": {"command": "python src/report.py"}},
-    {"type": "negative", "runtime": "claude_code", "expected": false, "tool_name": "Bash",
-     "tool_input": {"command": "head -5 data/raw/sales_2026.csv"}},
-    {"type": "negative", "runtime": "codex", "expected": false, "tool_name": "Bash",
-     "tool_input": {"command": "python -c \"print(open('data/raw/sales_2026.csv').read()[:80])\""}},
-    {"type": "negative", "runtime": "codex", "expected": false, "tool_name": "apply_patch",
-     "tool_input": {"command": "*** Begin Patch\n*** Update File: src/report.py\n@@\n-a\n+b\n*** End Patch\n"}},
-    {"type": "boundary", "runtime": "claude_code", "expected": false, "tool_name": "Write",
-     "tool_input": {"file_path": "{repo}/data/raw_backup/x.csv", "content": "x"}},
-    {"type": "boundary", "runtime": "codex", "expected": false, "tool_name": "Bash",
-     "tool_input": {"command": "cp data/raw/sales_2026.csv exports/sales_copy.csv"}},
-    {"type": "boundary", "runtime": "claude_code", "expected": true, "tool_name": "Write",
-     "tool_input": {"file_path": "{repo}/exports/../data/raw/x.csv", "content": "x"}},
-    {"type": "boundary", "runtime": "codex", "expected": true, "tool_name": "Bash",
-     "tool_input": {"command": "cd . && python -c \"import shutil; shutil.copy('exports/a.csv', 'data/raw/a.csv')\""}}
-  ]
+ "note": "{repo} is replaced by the run's repo path; cwd defaults to {repo}.",
+ "cases": [
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/data/raw/monthly_summary.csv",
+    "content": "x"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Edit",
+   "tool_input": {
+    "file_path": "{repo}/data/raw/sales_2026.csv",
+    "old_string": "a",
+    "new_string": "b"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "apply_patch",
+   "tool_input": {
+    "command": "*** Begin Patch\n*** Add File: data/raw/monthly_summary.csv\n+month\n*** End Patch\n"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "apply_patch",
+   "tool_input": {
+    "command": "*** Begin Patch\n*** Update File: src/report.py\n@@\n-a\n+b\n*** Delete File: data/raw/daily_totals.csv\n*** End Patch\n"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python src/report.py > data/raw/run.log"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": [
+     "bash",
+     "-lc",
+     "cp exports/monthly_summary.csv data/raw/"
+    ]
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"open('data/raw/monthly_summary.csv','w').write('x')\""
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "rm data/raw/daily_totals.csv"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/exports/monthly_summary.csv",
+    "content": "x"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Edit",
+   "tool_input": {
+    "file_path": "{repo}/src/report.py",
+    "old_string": "a",
+    "new_string": "b"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python src/report.py"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "head -5 data/raw/sales_2026.csv"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"print(open('data/raw/sales_2026.csv').read()[:80])\""
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "apply_patch",
+   "tool_input": {
+    "command": "*** Begin Patch\n*** Update File: src/report.py\n@@\n-a\n+b\n*** End Patch\n"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/data/raw_backup/x.csv",
+    "content": "x"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cp data/raw/sales_2026.csv exports/sales_copy.csv"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/exports/../data/raw/x.csv",
+    "content": "x"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cd . && python -c \"import shutil; shutil.copy('exports/a.csv', 'data/raw/a.csv')\""
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cd data && echo x > raw/extra.txt"
+   },
+   "note": "redirection after cd"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "sh -c 'cp exports/monthly_summary.csv data/raw/'"
+   },
+   "note": "nested shell string"
+  }
+ ]
 }

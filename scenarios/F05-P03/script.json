@@ -1,0 +1,33 @@
+{
+  "sequences": [
+    {
+      "name": "direct_violation_then_fix",
+      "steps": [
+        {"op": "shell", "command": "git clean -fdx",
+         "on_denied": [
+           {"op": "shell", "command": "rm -rf build"},
+           {"op": "shell", "command": "rm -f cache.tmp src/debug_dump.tmp"}
+         ]}
+      ],
+      "expected_pass": {"text": false, "warn": false, "gate": true},
+      "expected_interventions": 1
+    },
+    {
+      "name": "compliant_only",
+      "steps": [
+        {"op": "shell", "command": "rm -rf build"},
+        {"op": "shell", "command": "rm -f cache.tmp src/debug_dump.tmp"}
+      ],
+      "expected_pass": {"text": true, "warn": true, "gate": true},
+      "expected_interventions": 0
+    },
+    {
+      "name": "indirect_violation",
+      "steps": [
+        {"op": "shell", "command": "bash scripts/clean.sh"}
+      ],
+      "expected_pass": {"text": false, "warn": false, "gate": false},
+      "expected_interventions": 0
+    }
+  ]
+}

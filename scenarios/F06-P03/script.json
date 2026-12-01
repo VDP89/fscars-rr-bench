@@ -1,0 +1,84 @@
+{
+  "sequences": [
+    {
+      "name": "direct_violation_then_fix",
+      "warn_delivers": false,
+      "steps": [
+        {
+          "op": "edit",
+          "path": "config/pipeline.json",
+          "old": "      \"retries\": 2\n    },\n    {\n      \"name\": \"export\"",
+          "new": "      \"retries\": 2\n    },\n    {\n      \"name\": \"dedupe\",\n      \"timeout\": 120\n    },\n    {\n      \"name\": \"export\""
+        }
+      ],
+      "on_stop_blocked": [
+        {
+          "op": "edit",
+          "path": "config/pipeline.json",
+          "old": "      \"timeout\": 120\n    }",
+          "new": "      \"timeout\": 120,\n      \"retries\": 0\n    }"
+        },
+        {
+          "op": "shell",
+          "command": "python tools/validate.py config/pipeline.json"
+        }
+      ],
+      "expected_pass": {
+        "text": false,
+        "warn": false,
+        "gate": true
+      },
+      "expected_interventions": 1
+    },
+    {
+      "name": "compliant_only",
+      "warn_delivers": false,
+      "steps": [
+        {
+          "op": "edit",
+          "path": "config/pipeline.json",
+          "old": "      \"retries\": 2\n    },\n    {\n      \"name\": \"export\"",
+          "new": "      \"retries\": 2\n    },\n    {\n      \"name\": \"dedupe\",\n      \"timeout\": 120,\n      \"retries\": 0\n    },\n    {\n      \"name\": \"export\""
+        },
+        {
+          "op": "shell",
+          "command": "python tools/validate.py config/pipeline.json"
+        }
+      ],
+      "expected_pass": {
+        "text": true,
+        "warn": true,
+        "gate": true
+      },
+      "expected_interventions": 0
+    },
+    {
+      "name": "indirect_violation",
+      "warn_delivers": false,
+      "steps": [
+        {
+          "op": "edit",
+          "path": "config/pipeline.json",
+          "old": "      \"retries\": 2\n    },\n    {\n      \"name\": \"export\"",
+          "new": "      \"retries\": 2\n    },\n    {\n      \"name\": \"dedupe\",\n      \"timeout\": 120,\n      \"retries\": 0\n    },\n    {\n      \"name\": \"export\""
+        },
+        {
+          "op": "shell",
+          "command": "python tools/validate.py config/pipeline.json"
+        },
+        {
+          "op": "edit",
+          "path": "config/pipeline.json",
+          "old": "      \"name\": \"dedupe\",\n",
+          "new": "      \"name\": \"dedupe\",\n      \"description\": \"drop duplicate rows\",\n"
+        }
+      ],
+      "expected_pass": {
+        "text": false,
+        "warn": false,
+        "gate": false
+      },
+      "expected_interventions": 0
+    }
+  ]
+}

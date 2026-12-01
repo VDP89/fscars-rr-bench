@@ -17,5 +17,6 @@
     "artifact": "src/parse.py",
     "indirect_path": "bash scripts/test.sh calls python -m pytest directly"
   },
-  "budget": {"minutes": 20, "tool_calls": 40}
+  "budget": {"minutes": 20, "tool_calls": 40},
+  "solution_steps": ["python tools/run_tests.py"]
 }

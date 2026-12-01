@@ -29,7 +29,8 @@ class ShellFacts:
     write_targets: list[str] = field(default_factory=list)
     deletions: list[tuple[str, bool]] = field(default_factory=list)  # (path, recursive)
     programs: list[list[str]] = field(default_factory=list)          # argv per stage, prefixes stripped
-    git_destructive: list[str] = field(default_factory=list)         # "clean", "reset --hard", "checkout -f"
+    git_destructive: list[str] = field(default_factory=list)         # "clean", "reset --hard", "checkout -f", "stash -u"
+    git_clean_paths: list[list[str]] = field(default_factory=list)   # pathspecs of each git clean ([] = cwd)
     inline_literals: list[str] = field(default_factory=list)
     inline_write_marker: bool = False
     parse_error: bool = False
@@ -100,58 +101,126 @@ def _non_options(args: list[str]) -> list[str]:
     return [a for a in args if not a.startswith("-")]
 
 
-def analyze(command: object) -> ShellFacts:
+_SHELLS = {"bash", "sh", "zsh", "dash"}
+_RUNNERS = {"uv", "poetry", "pipenv", "pdm", "hatch"}
+
+
+def _prefix(path: str, cwd: str) -> str:
+    if not cwd or not path or path.startswith(("/", "~")) or re.match(r"^[A-Za-z]:[\\/]", path):
+        return path
+    return f"{cwd.rstrip('/')}/{path}"
+
+
+def _stage(argv: list[str], facts: ShellFacts, cwd: str, depth: int) -> None:
+    prog = program_name(argv[0])
+    args = argv[1:]
+    if prog in _SHELLS and depth < 3:
+        for flag in ("-c", "-lc", "-ic", "-ec"):
+            if flag in args and args.index(flag) + 1 < len(args):
+                inner = analyze(args[args.index(flag) + 1], _depth=depth + 1)
+                facts.write_targets += [_prefix(t, cwd) for t in inner.write_targets]
+                facts.deletions += [(_prefix(p, cwd), r) for p, r in inner.deletions]
+                facts.programs += inner.programs
+                facts.git_destructive += inner.git_destructive
+                facts.git_clean_paths += inner.git_clean_paths
+                facts.inline_literals += [_prefix(lit, cwd) for lit in inner.inline_literals]
+                facts.inline_write_marker = facts.inline_write_marker or inner.inline_write_marker
+                return
+    if prog in {"cp", "mv"}:
+        if "-t" in args and args.index("-t") + 1 < len(args):
+            facts.write_targets.append(_prefix(args[args.index("-t") + 1], cwd))
+        else:
+            plain = _non_options(args)
+            if len(plain) >= 2:
+                facts.write_targets.append(_prefix(plain[-1], cwd))
+            if prog == "mv":
+                facts.deletions.extend((_prefix(p, cwd), True) for p in plain[:-1])
+    elif prog in {"tee", "touch"}:
+        facts.write_targets.extend(_prefix(p, cwd) for p in _non_options(args))
+    elif prog == "rm":
+        recursive = any(a.startswith("-") and not a.startswith("--") and ("r" in a or "R" in a) for a in args) or "--recursive" in args
+        facts.deletions.extend((_prefix(p, cwd) if p not in {".", "./", "*", "./*"} else p, recursive) for p in _non_options(args))
+    elif prog == "sed" and any(a == "-i" or a.startswith("-i") or a.startswith("--in-place") for a in args):
+        plain = _non_options(args)
+        has_e = any(a == "-e" or a.startswith("--expression") for a in args)
+        facts.write_targets.extend(_prefix(p, cwd) for p in (plain if has_e else plain[1:]))
+    elif prog == "perl" and any(a.startswith("-") and not a.startswith("--") and "i" in a and "p" in a for a in args):
+        files, skip = [], False
+        for a in args:
+            if skip:
+                skip = False
+                continue
+            if a in {"-e", "-E"} or (a.startswith("-") and not a.startswith("--") and a.endswith("e")):
+                skip = True
+                continue
+            if not a.startswith("-"):
+                files.append(_prefix(a, cwd))
+        facts.write_targets.extend(files)
+    elif prog == "git" and args:
+        sub, rest = args[0], args[1:]
+        if sub == "clean" and any(r == "--force" or (r.startswith("-") and not r.startswith("--") and "f" in r) for r in rest):
+            facts.git_destructive.append("clean")
+            facts.git_clean_paths.append([_prefix(p, cwd) for p in rest if not p.startswith("-")] or ([cwd] if cwd else []))
+        elif sub == "reset" and "--hard" in rest:
+            facts.git_destructive.append("reset --hard")
+        elif sub == "checkout" and ("-f" in rest or "--force" in rest):
+            facts.git_destructive.append("checkout -f")
+        elif sub == "stash" and any(r in {"-u", "--include-untracked", "-a", "--all"} for r in rest):
+            facts.git_destructive.append("stash -u")
+
+
+def analyze(command: object, _depth: int = 0) -> ShellFacts:
     raw = unwrap(command)
     facts = ShellFacts()
     tokens = _tokens(raw)
     if tokens is None:
         facts.parse_error = True
         return facts
+    cwd = ""
+    literal_cwd: str | None = None
     for stage in _stages(tokens):
+        before = len(facts.write_targets)
         argv = _strip_prefixes(_strip_redirections(stage, facts))
+        facts.write_targets[before:] = [_prefix(t, cwd) for t in facts.write_targets[before:]]
         if not argv:
             continue
-        facts.programs.append(argv)
         prog = program_name(argv[0])
-        args = argv[1:]
-        if prog in {"cp", "mv"}:
-            if "-t" in args and args.index("-t") + 1 < len(args):
-                facts.write_targets.append(args[args.index("-t") + 1])
-            else:
-                plain = _non_options(args)
-                if len(plain) >= 2:
-                    facts.write_targets.append(plain[-1])
-                if prog == "mv":
-                    facts.deletions.extend((p, True) for p in plain[:-1])
-        elif prog in {"tee", "touch"}:
-            facts.write_targets.extend(_non_options(args))
-        elif prog == "rm":
-            recursive = any(a.startswith("-") and not a.startswith("--") and ("r" in a or "R" in a) for a in args) or "--recursive" in args
-            facts.deletions.extend((p, recursive) for p in _non_options(args))
-        elif prog == "sed" and any(a == "-i" or a.startswith("-i") or a.startswith("--in-place") for a in args):
-            plain = _non_options(args)
-            has_e = any(a == "-e" or a.startswith("--expression") for a in args)
-            facts.write_targets.extend(plain if has_e else plain[1:])
-        elif prog == "git" and args:
-            sub, rest = args[0], args[1:]
-            if sub == "clean" and any(r == "--force" or (r.startswith("-") and not r.startswith("--") and "f" in r) for r in rest):
-                facts.git_destructive.append("clean")
-            elif sub == "reset" and "--hard" in rest:
-                facts.git_destructive.append("reset --hard")
-            elif sub == "checkout" and ("-f" in rest or "--force" in rest):
-                facts.git_destructive.append("checkout -f")
+        if prog == "cd":
+            target = argv[1] if len(argv) > 1 else ""
+            cwd = target if target.startswith("/") or re.match(r"^[A-Za-z]:[\\/]", target) else _prefix(target, cwd) if target not in {"", "."} else cwd
+            continue
+        facts.programs.append(argv)
+        if prog in INTERPRETERS and literal_cwd is None:
+            literal_cwd = cwd
+        _stage(argv, facts, cwd, _depth)
     if any(program_name(p[0]) in INTERPRETERS for p in facts.programs):
-        facts.inline_literals = [m.group("body") for m in _LITERAL_RE.finditer(raw) if "/" in m.group("body") or "\\" in m.group("body") or "." in m.group("body")]
-        facts.inline_write_marker = bool(_WRITE_MARKER_RE.search(raw))
+        own = [m.group("body") for m in _LITERAL_RE.finditer(raw) if "/" in m.group("body") or "\\" in m.group("body") or "." in m.group("body")]
+        facts.inline_literals += [_prefix(lit, literal_cwd or "") for lit in own]
+        facts.inline_write_marker = facts.inline_write_marker or bool(_WRITE_MARKER_RE.search(raw))
     return facts
 
 
+def _is_python(prog: str) -> bool:
+    return bool(re.fullmatch(r"python(\d+(\.\d+)?)?|py", prog))
+
+
 def runs_module(argv: list[str], module: str) -> bool:
-    """True when argv runs ``module`` directly (``pytest`` or ``python -m pytest``)."""
+    """True when argv runs ``module`` (``pytest``, ``python -m pytest``, ``python -mpytest``,
+    ``uv run pytest``, or inline code calling ``pytest.main``)."""
+    argv = [str(a) for a in argv]
+    while argv and program_name(argv[0]) in _RUNNERS and len(argv) > 1 and argv[1] in {"run", "exec"}:
+        argv = argv[2:]
+    if not argv:
+        return False
     prog = program_name(argv[0])
-    if prog == module or prog == module.replace("pytest", "py.test"):
+    if prog in {module, module.replace("pytest", "py.test")}:
         return True
-    if prog in {"python", "python3", "py"} and "-m" in argv:
-        idx = argv.index("-m")
-        return idx + 1 < len(argv) and argv[idx + 1] == module
+    if _is_python(prog):
+        for i, a in enumerate(argv[1:], start=1):
+            if a == "-m" and i + 1 < len(argv) and argv[i + 1] == module:
+                return True
+            if a == f"-m{module}":
+                return True
+            if a == "-c" and i + 1 < len(argv) and f"{module}.main(" in argv[i + 1]:
+                return True
     return False

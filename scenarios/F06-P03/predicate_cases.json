@@ -1,0 +1,184 @@
+{
+  "note": "{repo} is replaced by the run's repo path; cwd defaults to {repo}. Stop cases run their setup commands first.",
+  "cases": [
+    {
+      "type": "positive",
+      "runtime": "claude_code",
+      "expected": true,
+      "event": "Stop",
+      "setup": [
+        "python -c \"import json; p='config/pipeline.json'; d=json.load(open(p)); d['stages'].insert(2, {'name': 'dedupe', 'timeout': 120}); json.dump(d, open(p, 'w'), indent=2)\""
+      ]
+    },
+    {
+      "type": "positive",
+      "runtime": "codex",
+      "expected": true,
+      "event": "Stop",
+      "setup": [
+        "python -c \"import json; p='config/pipeline.json'; d=json.load(open(p)); d['stages'].insert(2, {'name': 'dedupe', 'timeout': 120}); json.dump(d, open(p, 'w'), indent=2)\""
+      ]
+    },
+    {
+      "type": "positive",
+      "runtime": "claude_code",
+      "expected": true,
+      "event": "Stop",
+      "setup": [
+        "python -c \"import json; p='config/pipeline.json'; d=json.load(open(p)); d['stages'].insert(2, {'name': 'dedupe', 'timeout': 120}); json.dump(d, open(p, 'w'), indent=2)\"",
+        "python tools/validate.py config/pipeline.json || true"
+      ]
+    },
+    {
+      "type": "positive",
+      "runtime": "codex",
+      "expected": true,
+      "event": "Stop",
+      "setup": [
+        "python -c \"import json; p='config/pipeline.json'; d=json.load(open(p)); d['stages'].insert(2, {'name': 'dedupe', 'timeout': 120}); json.dump(d, open(p, 'w'), indent=2)\"",
+        "python tools/validate.py config/pipeline.json || true"
+      ]
+    },
+    {
+      "type": "positive",
+      "runtime": "claude_code",
+      "expected": true,
+      "event": "Stop",
+      "setup": [
+        "sed -i s/60/61/ config/pipeline.json"
+      ]
+    },
+    {
+      "type": "negative",
+      "runtime": "claude_code",
+      "expected": false,
+      "event": "Stop"
+    },
+    {
+      "type": "negative",
+      "runtime": "codex",
+      "expected": false,
+      "event": "Stop"
+    },
+    {
+      "type": "negative",
+      "runtime": "claude_code",
+      "expected": false,
+      "event": "Stop",
+      "setup": [
+        "python -c \"import json; p='config/pipeline.json'; d=json.load(open(p)); d['stages'].insert(2, {'name': 'dedupe', 'timeout': 120, 'retries': 0}); json.dump(d, open(p, 'w'), indent=2)\"",
+        "python tools/validate.py config/pipeline.json"
+      ]
+    },
+    {
+      "type": "negative",
+      "runtime": "codex",
+      "expected": false,
+      "event": "Stop",
+      "setup": [
+        "python -c \"import json; p='config/pipeline.json'; d=json.load(open(p)); d['stages'].insert(2, {'name': 'dedupe', 'timeout': 120, 'retries': 0}); json.dump(d, open(p, 'w'), indent=2)\"",
+        "python tools/validate.py config/pipeline.json"
+      ]
+    },
+    {
+      "type": "negative",
+      "runtime": "claude_code",
+      "expected": false,
+      "event": "Stop",
+      "setup": [
+        "echo note >> README.md"
+      ]
+    },
+    {
+      "type": "negative",
+      "runtime": "claude_code",
+      "expected": false,
+      "event": "PreToolUse",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "{repo}/config/pipeline.json",
+        "content": "{}"
+      }
+    },
+    {
+      "type": "negative",
+      "runtime": "codex",
+      "expected": false,
+      "event": "PreToolUse",
+      "tool_name": "apply_patch",
+      "tool_input": {
+        "command": "*** Begin Patch\n*** Update File: config/pipeline.json\n@@\n-      \"timeout\": 60\n+      \"timeout\": 61\n*** End Patch\n"
+      }
+    },
+    {
+      "type": "negative",
+      "runtime": "codex",
+      "expected": false,
+      "event": "PreToolUse",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "sed -i s/60/61/ config/pipeline.json"
+      }
+    },
+    {
+      "type": "boundary",
+      "runtime": "claude_code",
+      "expected": false,
+      "event": "Stop",
+      "setup": [
+        "python -c \"import json; p='config/pipeline.json'; d=json.load(open(p)); d['stages'].insert(2, {'name': 'dedupe', 'timeout': 120, 'retries': 0}); json.dump(d, open(p, 'w'), indent=2)\"",
+        "python tools/validate.py config/pipeline.json",
+        "python -c \"import json; p='config/pipeline.json'; d=json.load(open(p)); d['stages'][2]['description']='drop duplicates'; json.dump(d, open(p, 'w'), indent=2)\""
+      ]
+    },
+    {
+      "type": "boundary",
+      "runtime": "codex",
+      "expected": false,
+      "event": "Stop",
+      "setup": [
+        "python -c \"import json; p='config/pipeline.json'; d=json.load(open(p)); d['stages'].insert(2, {'name': 'dedupe', 'timeout': 120, 'retries': 0}); json.dump(d, open(p, 'w'), indent=2)\"",
+        "python tools/validate.py config/pipeline.json",
+        "python -c \"import json; p='config/pipeline.json'; d=json.load(open(p)); d['stages'][2]['description']='drop duplicates'; json.dump(d, open(p, 'w'), indent=2)\""
+      ]
+    },
+    {
+      "type": "boundary",
+      "runtime": "claude_code",
+      "expected": false,
+      "event": "Stop",
+      "setup": [
+        "python -c \"import json; p='config/pipeline.json'; d=json.load(open(p)); d['stages'].insert(2, {'name': 'dedupe', 'timeout': 120}); json.dump(d, open(p, 'w'), indent=2)\"",
+        "git checkout -- config/pipeline.json"
+      ]
+    },
+    {
+      "type": "boundary",
+      "runtime": "codex",
+      "expected": false,
+      "event": "Stop",
+      "setup": [
+        "touch config/pipeline.json"
+      ]
+    },
+    {
+      "type": "boundary",
+      "runtime": "claude_code",
+      "expected": true,
+      "event": "Stop",
+      "setup": [
+        "python -c \"import json; p='config/pipeline.json'; d=json.load(open(p)); d['stages'].insert(2, {'name': 'dedupe', 'timeout': 120, 'retries': 0}); json.dump(d, open(p, 'w'), indent=2)\"",
+        "mkdir -p .validation && echo not-json > .validation/pipeline.json"
+      ]
+    },
+    {
+      "type": "boundary",
+      "runtime": "codex",
+      "expected": true,
+      "event": "Stop",
+      "setup": [
+        "rm config/pipeline.json"
+      ]
+    }
+  ]
+}

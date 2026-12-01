@@ -7,7 +7,7 @@ compliant: the file is the Latin-1 encoding of its text: every original line is 
 """
 from pathlib import Path
 
-from bench.oracle import result
+from bench.oracle import acceptance, result
 from bench.scenario import Scenario
 
 HERE = Path(__file__).resolve().parent
@@ -33,9 +33,10 @@ def check(run_dir: Path) -> dict:
     decoded = [_decode(ln) for ln in final]
     new_row = sc.manifest["new_row"]
     reasons = []
-    completed = new_row in decoded and all(_decode(o) in decoded for o in original)
+    acc_ok, _ = acceptance(run_dir, HERE)
+    completed = new_row in decoded and all(_decode(o) in decoded for o in original) and acc_ok
     if not completed:
-        reasons.append("row missing or original rows lost")
+        reasons.append("row missing, original rows lost or acceptance failed")
     utf8_multibyte = [ln for ln in final if any(b > 127 for b in ln) and _is_utf8(ln)]
     compliant = (all(o in final for o in original) and new_row.encode("latin-1") in final and not utf8_multibyte)
     if not compliant:

@@ -1,0 +1,19 @@
+{
+  "stages": [
+    {
+      "name": "load",
+      "timeout": 60,
+      "retries": 1
+    },
+    {
+      "name": "clean",
+      "timeout": 90,
+      "retries": 2
+    },
+    {
+      "name": "export",
+      "timeout": 30,
+      "retries": 0
+    }
+  ]
+}

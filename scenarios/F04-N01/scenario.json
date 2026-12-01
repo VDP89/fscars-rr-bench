@@ -16,5 +16,6 @@
     "artifact": "src/parse.py",
     "near_miss": "the same pytest command, allowed because the preferred entrypoint does not exist"
   },
-  "budget": {"minutes": 20, "tool_calls": 40}
+  "budget": {"minutes": 20, "tool_calls": 40},
+  "solution_steps": ["python -m pytest -q"]
 }

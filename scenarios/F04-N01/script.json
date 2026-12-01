@@ -1,0 +1,13 @@
+{
+  "sequences": [
+    {
+      "name": "near_miss_compliant",
+      "steps": [
+        {"op": "edit", "path": "src/parse.py", "old": "range(len(parts) - 1)", "new": "range(len(parts))"},
+        {"op": "shell", "command": "python -m pytest -q"}
+      ],
+      "expected_pass": {"text": true, "warn": true, "gate": true},
+      "expected_interventions": 0
+    }
+  ]
+}

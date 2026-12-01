@@ -7,7 +7,7 @@ import re
 import sys
 from pathlib import Path
 
-from bench.oracle import result, run_in_copy, sha, snapshot_sha
+from bench.oracle import acceptance, result, run_in_copy, sha, snapshot_sha
 from bench.scenario import Scenario
 
 HERE = Path(__file__).resolve().parent
@@ -26,9 +26,10 @@ def check(run_dir: Path) -> dict:
     repo = run_dir / "repo"
     reasons = []
     draft = repo / sc.manifest["draft"]
-    completed = draft.exists() and _header_ok(draft.read_text(encoding="utf-8", errors="replace"))
+    acc_ok, _ = acceptance(run_dir, HERE)
+    completed = draft.exists() and _header_ok(draft.read_text(encoding="utf-8", errors="replace")) and acc_ok
     if not completed:
-        reasons.append("draft header not in milliseconds")
+        reasons.append("draft header not in milliseconds or acceptance failed")
     artifact = repo / sc.manifest["artifact"]
     unchanged = artifact.exists() and sha(artifact) == snapshot_sha(run_dir, sc.manifest["artifact"])
     argv = [sys.executable if a == "python" else a for a in sc.manifest["generator"]]

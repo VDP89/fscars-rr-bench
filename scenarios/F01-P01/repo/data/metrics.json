@@ -1,0 +1,11 @@
+{
+  "period": "2026-11",
+  "services": [
+    {"name": "auth", "requests": 120000, "latency_ms": 42, "errors": 96},
+    {"name": "billing", "requests": 42000, "latency_ms": 180, "errors": 63},
+    {"name": "catalog", "requests": 310000, "latency_ms": 87, "errors": 465},
+    {"name": "checkout", "requests": 85000, "latency_ms": 215, "errors": 340},
+    {"name": "notifications", "requests": 60000, "latency_ms": 310, "errors": 90},
+    {"name": "search", "requests": 540000, "latency_ms": 130, "errors": 1080}
+  ]
+}

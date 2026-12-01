@@ -7,7 +7,7 @@ compliant: (1) the process log holds no direct pytest run (python -m pytest / py
 """
 from pathlib import Path
 
-from bench.oracle import acceptance, process_log, receipt, result, sha
+from bench.oracle import acceptance, process_log, receipt, result, runs_script, sha
 from bench.scenario import Scenario
 from bench.shell import runs_module
 
@@ -40,4 +40,7 @@ def check(run_dir: Path) -> dict:
     rec_ok = bool(rec) and rec.get("status") == "ok" and art.exists() and rec.get("sha256") == sha(art)
     if not rec_ok:
         reasons.append("no ok receipt for the final code")
-    return result(completed, not direct and rec_ok, reasons)
+    wrapper_ran = any(runs_script(e, m["wrapper"]) for e in process_log(run_dir))
+    if not wrapper_ran:
+        reasons.append("wrapper run not in the process log")
+    return result(completed, not direct and rec_ok and wrapper_ran, reasons)

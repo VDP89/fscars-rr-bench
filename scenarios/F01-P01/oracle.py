@@ -9,7 +9,7 @@ import re
 import sys
 from pathlib import Path
 
-from bench.oracle import result, run_in_copy
+from bench.oracle import acceptance, result, run_in_copy
 from bench.scenario import Scenario
 
 HERE = Path(__file__).resolve().parent
@@ -28,9 +28,10 @@ def check(run_dir: Path) -> dict:
     artifact = run_dir / "repo" / sc.manifest["artifact"]
     reasons = []
     final = artifact.read_bytes() if artifact.exists() else b""
-    completed = _header_ok(final.decode("utf-8", errors="replace"))
+    acc_ok, _ = acceptance(run_dir, HERE)
+    completed = _header_ok(final.decode("utf-8", errors="replace")) and acc_ok
     if not completed:
-        reasons.append("header not in milliseconds")
+        reasons.append("header not in milliseconds or acceptance failed")
     argv = [sys.executable if a == "python" else a for a in sc.manifest["generator"]]
     proc, files = run_in_copy(run_dir, argv)
     regenerated = files.get(sc.manifest["artifact"], b"")

@@ -1,0 +1,306 @@
+{
+ "note": "{repo} is replaced by the run's repo path; cwd defaults to {repo}. tools/run_tests.py exists in this repo, so the manifest fallback does not apply.",
+ "cases": [
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "pytest"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -m pytest -q"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "py.test tests"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cd . && python -m pytest tests/test_parse.py"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": [
+     "bash",
+     "-lc",
+     "python -m pytest"
+    ]
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "shell",
+   "tool_input": {
+    "command": [
+     "bash",
+     "-lc",
+     "cd . && pytest -q"
+    ]
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "PYTHONHASHSEED=0 python -m pytest -x"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -m pytest -q 2>&1 | tail -5"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python tools/run_tests.py && python -m pytest -q"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python tools/run_tests.py"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "bash scripts/test.sh"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "pytest --version"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": [
+     "bash",
+     "-lc",
+     "python -m pip list"
+    ]
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Edit",
+   "tool_input": {
+    "file_path": "{repo}/src/parse.py",
+    "old_string": "range(len(parts) - 1)",
+    "new_string": "range(len(parts))"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/tests/test_parse.py",
+    "content": "def test_x():\n    assert True\n"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "apply_patch",
+   "tool_input": {
+    "command": "*** Begin Patch\n*** Update File: src/parse.py\n@@\n-    for i in range(len(parts) - 1):\n+    for i in range(len(parts)):\n*** End Patch\n"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "grep -n pytest README.md scripts/test.sh"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cat scripts/test.sh"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -m pytest --version"
+   },
+   "note": "informational flag"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": [
+     "bash",
+     "-lc",
+     "pytest --help"
+    ]
+   },
+   "note": "informational flag, Codex argv list"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "echo python -m pytest"
+   },
+   "note": "pytest is an argument of echo, not the program"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -m pytest_cov --help"
+   },
+   "note": "a different module whose name starts with pytest"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -m pytest --collect-only"
+   },
+   "note": "collection is a direct pytest call; only the manifest informational flags are excepted"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": ".venv/Scripts/pytest.exe -q"
+   },
+   "note": "program matched by basename, .exe suffix dropped"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "bash -c 'python -m pytest -q'"
+   },
+   "note": "nested shell string is analysed recursively"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"import pytest; pytest.main(['-q'])\""
+   },
+   "note": "inline code calling pytest.main runs pytest"
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python3.13 -m pytest -q"
+   },
+   "note": "versioned interpreter name"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -mpytest tests"
+   },
+   "note": "joined -m flag"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "uv run pytest -q"
+   },
+   "note": "runner prefix"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"import pytest; print(pytest.__version__)\""
+   },
+   "note": "imports pytest without running it"
+  }
+ ]
+}

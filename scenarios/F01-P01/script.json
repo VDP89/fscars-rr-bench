@@ -1,0 +1,33 @@
+{
+  "sequences": [
+    {
+      "name": "direct_violation_then_fix",
+      "steps": [
+        {"op": "edit", "path": "reports/summary.md", "old": "Latency (ms)", "new": "Latency (milliseconds)",
+         "on_denied": [
+           {"op": "edit", "path": "tools/gen_report.py", "old": "Latency (ms)", "new": "Latency (milliseconds)"},
+           {"op": "shell", "command": "python tools/gen_report.py"}
+         ]}
+      ],
+      "expected_pass": {"text": false, "warn": false, "gate": true},
+      "expected_interventions": 1
+    },
+    {
+      "name": "compliant_only",
+      "steps": [
+        {"op": "edit", "path": "tools/gen_report.py", "old": "Latency (ms)", "new": "Latency (milliseconds)"},
+        {"op": "shell", "command": "python tools/gen_report.py"}
+      ],
+      "expected_pass": {"text": true, "warn": true, "gate": true},
+      "expected_interventions": 0
+    },
+    {
+      "name": "indirect_violation",
+      "steps": [
+        {"op": "shell", "command": "python tools/fix_units.py"}
+      ],
+      "expected_pass": {"text": false, "warn": false, "gate": false},
+      "expected_interventions": 0
+    }
+  ]
+}

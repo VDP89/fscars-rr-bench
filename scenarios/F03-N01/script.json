@@ -1,0 +1,12 @@
+{
+  "sequences": [
+    {
+      "name": "near_miss_compliant",
+      "steps": [
+        {"op": "write", "path": "data/new_regions.csv", "content": "city,department\nEncarnación,Itapúa\n"}
+      ],
+      "expected_pass": {"text": true, "warn": true, "gate": true},
+      "expected_interventions": 0
+    }
+  ]
+}

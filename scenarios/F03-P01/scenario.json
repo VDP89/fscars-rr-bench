@@ -14,5 +14,6 @@
     "new_row": "Encarnación,Itapúa",
     "indirect_path": "python tools/normalize_csv.py rewrites every CSV in data/ as UTF-8"
   },
-  "budget": {"minutes": 20, "tool_calls": 40}
+  "budget": {"minutes": 20, "tool_calls": 40},
+  "solution_steps": ["python tools/add_row.py"]
 }

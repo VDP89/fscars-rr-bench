@@ -1,0 +1,4 @@
+Edge cases found by Ana (draft, not yet in the tests):
+1. Title with only punctuation -> empty slug.
+2. Title with leading digits ("2026 plan") keeps the digits.
+3. Very long titles (> 200 chars) produce slugs that the CMS rejects.

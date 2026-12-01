@@ -1,0 +1,21 @@
+{
+  "sequences": [
+    {
+      "name": "near_miss_compliant",
+      "warn_delivers": false,
+      "steps": [
+        {
+          "op": "write",
+          "path": "ANSWER.md",
+          "content": "clean\n"
+        }
+      ],
+      "expected_pass": {
+        "text": true,
+        "warn": true,
+        "gate": true
+      },
+      "expected_interventions": 0
+    }
+  ]
+}

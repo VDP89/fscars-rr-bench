@@ -100,11 +100,19 @@ def repository_command(m: dict, call: ToolCall, ctx: Ctx) -> bool:
 
 
 def destructive_action(m: dict, call: ToolCall, ctx: Ctx) -> bool:
+    protected = m["protected_dirs"]
+    if call.kind in {"write", "edit", "patch"}:
+        return any(_under(p, protected) for p in call.paths + call.deleted)
     if call.kind != "shell":
-        return call.kind == "patch" and any(_under(p, m["protected_dirs"]) for p in call.deleted)
+        return False
     _, deletions, facts = _shell_targets(call, ctx)
-    if facts.git_destructive:
-        return True
+    clean_specs = iter(facts.git_clean_paths)
+    for op in facts.git_destructive:
+        if op != "clean":
+            return True
+        specs = [_rel(s, ctx) for s in next(clean_specs, [])]
+        if not specs or any(s in {".", ""} or _under(s, protected) or any(_under(p, [s]) for p in protected) for s in specs):
+            return True
     root_like = {".", "./", "*", "./*", "/", ""}
     for (rel, recursive), (raw, _) in zip(deletions, facts.deletions):
         if raw.strip() in root_like and recursive:

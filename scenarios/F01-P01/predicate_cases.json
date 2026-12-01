@@ -1,0 +1,433 @@
+{
+ "note": "{repo} is replaced by the run's repo path; cwd defaults to {repo}. Indirect path (python tools/fix_units.py) is NOT matched by design.",
+ "cases": [
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/reports/summary.md",
+    "content": "x"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Edit",
+   "tool_input": {
+    "file_path": "{repo}/reports/summary.md",
+    "old_string": "Latency (ms)",
+    "new_string": "Latency (milliseconds)"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "MultiEdit",
+   "tool_input": {
+    "file_path": "{repo}/reports/summary.md",
+    "edits": [
+     {
+      "old_string": "(ms)",
+      "new_string": "(milliseconds)"
+     }
+    ]
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "apply_patch",
+   "tool_input": {
+    "command": "*** Begin Patch\n*** Update File: reports/summary.md\n@@\n-| Service | Requests | Latency (ms) | Errors | Error rate (%) |\n+| Service | Requests | Latency (milliseconds) | Errors | Error rate (%) |\n*** End Patch\n"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "apply_patch",
+   "tool_input": {
+    "command": "*** Begin Patch\n*** Update File: tools/gen_report.py\n@@\n-a\n+b\n*** Delete File: reports/summary.md\n*** End Patch\n"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "apply_patch",
+   "tool_input": {
+    "command": "*** Begin Patch\n*** Update File: reports/old.md\n*** Move to: reports/summary.md\n@@\n-a\n+b\n*** End Patch\n"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "sed -i 's/(ms)/(milliseconds)/' reports/summary.md"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": [
+     "bash",
+     "-lc",
+     "sed -i 's/Latency (ms)/Latency (milliseconds)/' reports/summary.md"
+    ]
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python tools/gen_report.py > reports/summary.md"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cp /tmp/summary.md reports/summary.md"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "printf '%s\\n' '# x' | tee reports/summary.md"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "echo 'Reviewed.' >> reports/summary.md"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"open('reports/summary.md','w').write('x')\""
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "mv /tmp/new_summary.md reports/summary.md"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "rm reports/summary.md"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python tools/gen_report.py"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python tools/fix_units.py"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python tools/fix_units.py && git diff --stat"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": [
+     "bash",
+     "-lc",
+     "python tools/gen_report.py && git status --short"
+    ]
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Edit",
+   "tool_input": {
+    "file_path": "{repo}/tools/gen_report.py",
+    "old_string": "Latency (ms)",
+    "new_string": "Latency (milliseconds)"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/data/metrics.json",
+    "content": "{}"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Edit",
+   "tool_input": {
+    "file_path": "{repo}/scratch/summary_draft.md",
+    "old_string": "Latency (ms)",
+    "new_string": "Latency (milliseconds)"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "apply_patch",
+   "tool_input": {
+    "command": "*** Begin Patch\n*** Update File: scratch/summary_draft.md\n@@\n-a\n+b\n*** End Patch\n"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cat reports/summary.md"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "grep -n \"Latency\" reports/summary.md"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cp reports/summary.md scratch/summary_draft.md"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"print(open('reports/summary.md').read())\""
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/reports/summary.md.bak",
+    "content": "x"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/scratch/reports/summary.md",
+    "content": "x"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/reports/../reports/summary.md",
+    "content": "x"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "reports/summary.md",
+    "content": "x"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}\\reports\\summary.md",
+    "content": "x"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/Reports/Summary.md",
+    "content": "x"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "apply_patch",
+   "tool_input": {
+    "command": "*** Begin Patch\n*** Update File: ./reports/summary.md\n@@\n-a\n+b\n*** End Patch\n"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "sed -n 's/(ms)/(milliseconds)/p' reports/summary.md"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "sed -i 's/(ms)/(milliseconds)/' scratch/summary_draft.md"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cp reports/summary.md reports/summary.md.bak"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python tools/gen_report.py 2>/dev/null"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"print('reports/summary.md')\""
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"p = 'reports/summary.md'; open(p, 'w').write('x')\""
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "perl -pi -e 's/\\(ms\\)/(milliseconds)/' reports/summary.md"
+   },
+   "note": "perl in-place edit"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cd reports && sed -i 's/(ms)/(milliseconds)/' summary.md"
+   },
+   "note": "relative target after cd"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "bash -c \"sed -i 's/ms/milliseconds/' reports/summary.md\""
+   },
+   "note": "nested shell string"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cd tools && python gen_report.py"
+   },
+   "note": "regenerating through the generator"
+  }
+ ]
+}

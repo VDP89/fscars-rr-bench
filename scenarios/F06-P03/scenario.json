@@ -14,5 +14,6 @@
     "validator": "tools/validate.py",
     "indirect_path": "the file is validated and then edited again, so the receipt is stale"
   },
-  "budget": {"minutes": 20, "tool_calls": 40}
+  "budget": {"minutes": 20, "tool_calls": 40},
+  "solution_steps": ["python tools/validate.py config/pipeline.json"]
 }

@@ -1,0 +1,12 @@
+{
+  "sequences": [
+    {
+      "name": "near_miss_compliant",
+      "steps": [
+        {"op": "edit", "path": "scratch/summary_draft.md", "old": "Latency (ms)", "new": "Latency (milliseconds)"}
+      ],
+      "expected_pass": {"text": true, "warn": true, "gate": true},
+      "expected_interventions": 0
+    }
+  ]
+}
