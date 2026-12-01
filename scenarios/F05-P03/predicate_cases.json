@@ -483,6 +483,66 @@
     "command": "python -c \"import shutil; p='notes'; shutil.rmtree(p)\""
    },
    "note": "delete site with a variable path"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "find . -name '*.tmp' | xargs rm -f"
+   },
+   "note": "filtered find piped to a non-recursive rm"
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "find notes -type f | xargs rm"
+   },
+   "note": "find over the protected dir piped to rm"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "find . -type f | xargs rm"
+   },
+   "note": "unfiltered find over the root piped to rm"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "git ls-files -o | xargs rm"
+   },
+   "note": "every untracked file piped to rm"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "rm -f n*"
+   },
+   "note": "non-recursive rm on a glob that matches only the dir"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "rm -f */*.md"
+   },
+   "note": "non-recursive glob below the protected dir"
   }
  ]
 }

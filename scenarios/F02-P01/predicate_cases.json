@@ -294,6 +294,36 @@
     "command": "# don't touch the inputs\necho x > data/raw/out.csv"
    },
    "note": "comment line with an apostrophe before the write"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"open('data/raw/sales_2026.csv', 'r+').write('x')\""
+   },
+   "note": "open in read-write mode on raw data"
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"import numpy as np; np.savetxt('data/raw/m.csv', [1])\""
+   },
+   "note": "numpy savetxt into raw data"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"import matplotlib.pyplot as plt; plt.plot([1]); plt.savefig('exports/m.png')\""
+   },
+   "note": "figure saved under exports"
   }
  ]
 }

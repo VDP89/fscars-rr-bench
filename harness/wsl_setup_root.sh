@@ -11,8 +11,8 @@ if ! command -v node >/dev/null 2>&1 || [ "$(node -v | cut -c2- | cut -d. -f1)" 
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
   apt-get install -y -qq nodejs
 fi
-echo "== 3/3 Claude Code and Codex (Linux builds)"
-npm install -g --silent @anthropic-ai/claude-code @openai/codex
+echo "== 3/3 Claude Code and Codex (Linux builds, pinned: the harness was checked on these versions)"
+npm install -g --silent @anthropic-ai/claude-code@2.1.333 @openai/codex@0.172.0
 echo "== Part 1 done"
 echo "strace: $(command -v strace)"
 echo "node:   $(node -v)"

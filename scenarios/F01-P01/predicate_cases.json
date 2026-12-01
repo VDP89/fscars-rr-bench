@@ -448,6 +448,26 @@
     "command": "python -c \"from pathlib import Path; Path('reports/summary.md').write_text('x')\""
    },
    "note": "Path.write_text on the canonical file"
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"from pathlib import Path\nwith Path('reports/summary.md').open('w') as f: f.write('x')\""
+   },
+   "note": "Path.open in write mode on the canonical file"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"from pathlib import Path; print(Path('reports/summary.md').open('r').read())\""
+   },
+   "note": "Path.open in read mode"
   }
  ]
 }

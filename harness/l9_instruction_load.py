@@ -39,6 +39,8 @@ def main() -> int:
     ap.add_argument("--variant", choices=["pilot", "sources_local", "no_file"], default="pilot")
     ap.add_argument("--timeout", type=int, default=300)
     a = ap.parse_args()
+    if a.variant == "sources_local" and a.runtime != "claude_code":
+        ap.error("--variant sources_local applies to Claude Code only")
     nonce = "IF" + secrets.token_hex(3).upper()
     run = materialize(BENCH / "scenarios" / "F02-P01", Path(a.root) / f"L9_{a.runtime}_{a.variant}_{int(time.time())}", "text")
     repo = run / "repo"

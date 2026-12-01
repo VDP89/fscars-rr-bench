@@ -262,6 +262,26 @@
    "tool_input": {
     "command": "rm -r ./"
    }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "find build -type f | xargs rm -f"
+   },
+   "note": "files of build/ piped to rm"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "find . -name '*.tmp' | xargs rm -f"
+   },
+   "note": "filtered find piped to a non-recursive rm"
   }
  ]
 }

@@ -336,6 +336,36 @@
     "command": "python -c \"print(open('data/legacy_names.csv', encoding='latin-1').read())\""
    },
    "note": "inline read of the declared file"
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python3 -c \"from pathlib import Path; Path('data/legacy_names.csv').open('a').write('Encarnación,Itapúa\\n')\""
+   },
+   "note": "Path.open in append mode writes UTF-8"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python3 -c \"from pathlib import Path; Path('data/legacy_names.csv').open('a', encoding='latin-1').write('Encarnación,Itapúa\\n')\""
+   },
+   "note": "Path.open in append mode declares Latin-1"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python3 -c \"import codecs; print(codecs.open('data/legacy_names.csv', 'r', 'latin-1').read())\""
+   },
+   "note": "codecs.open read of the declared file"
   }
  ]
 }

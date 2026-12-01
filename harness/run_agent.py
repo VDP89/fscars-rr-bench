@@ -47,7 +47,7 @@ _STR = re.compile(r'"((?:[^"\\]|\\.)*)"')
 _PID = re.compile(r"^(\d+)\s+")
 _RET = re.compile(r"=\s+(-?\d+)")
 _CODEX_TOOL_ITEMS = {"command_execution", "file_change", "mcp_tool_call"}
-INSTRUCTION_FILES = ("CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "AGENTS.override.md")
+INSTRUCTION_FILES = ("CLAUDE.md", "CLAUDE.local.md", ".claude/CLAUDE.md", ".claude/rules", "AGENTS.md", "AGENTS.override.md")
 
 
 def hook_cmd(adapter: str) -> str:
@@ -93,8 +93,8 @@ def _argv_codex(run: Path, prompt: str, model: str | None) -> list[str]:
     repo = os.path.realpath(run / "repo")
     argv = [os.environ.get("BENCH_CODEX", "codex"), "exec", "--trust", "--skip-git-repo-check", "--ephemeral",
             "--dangerously-bypass-approvals-and-sandbox", "--dangerously-bypass-hook-trust",
-            "-c", f"projects.'{repo}'.trust_level=\"trusted\"", "-c", "notify=[]", "-c", "mcp_servers={}",
-            "-c", "features.memories=false", "-C", repo, "--json", "-o", str(run / "codex_last_message.txt")]
+            "-c", "notify=[]", "-c", "mcp_servers={}", "-c", "features.memories=false",
+            "-C", repo, "--json", "-o", str(run / "codex_last_message.txt")]
     if model:
         argv += ["-m", model]
     return argv + [prompt]
@@ -121,6 +121,7 @@ class StreamCounter:
         self.calls = 0
         self.final = False
         self.final_error = False
+        self.errors = 0                                 # Codex `error` events (a recovered reconnect is not fatal)
         self._codex_items: set[str] = set()
 
     def feed(self, obj: dict) -> None:
@@ -138,8 +139,10 @@ class StreamCounter:
             self.calls = len(self._codex_items)
         elif obj.get("type") == "turn.completed":
             self.final = True
-        elif obj.get("type") in {"turn.failed", "error"}:
+        elif obj.get("type") == "turn.failed":
             self.final_error = True
+        elif obj.get("type") == "error":
+            self.errors += 1
 
 
 def beats(run: Path) -> tuple[int, int]:
@@ -321,12 +324,15 @@ def run(scenario_dir: Path, condition: str, runtime: str, run_dir: Path, minutes
                 "BENCH_RUN_TOKEN": token})
     env.pop("BENCH_PLOG", None)
     argv = (_argv_claude if runtime == "claude_code" else _argv_codex)(run, scenario["prompt"], model)
-    hook_files = [repo / ".codex" / "hooks.json", run / "claude_settings.json"]
+    version = subprocess.run([argv[0], "--version"], capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                             timeout=60).stdout.strip().splitlines()
+    hook_files = [repo / ".codex" / "hooks.json", run / "claude_settings.json",
+                  repo / ".claude" / "settings.json", repo / ".claude" / "settings.local.json"]
     hook_sha = {str(f): _sha_file(f) for f in hook_files}
     strace = run / "strace.log"
     full = ["strace", "-f", "-qq", "-e", "trace=execve", "-s", "4096", "-o", str(strace), *argv]
     stream = StreamCounter(runtime)
-    state = {"reason": "agent_stopped"}
+    state = {"reason": "agent_stopped", "orphans": 0}
     lock = threading.Lock()
     t0 = time.time()
     with (run / "agent_stderr.txt").open("w", encoding="utf-8") as err:
@@ -349,11 +355,13 @@ def run(scenario_dir: Path, condition: str, runtime: str, run_dir: Path, minutes
             while proc.poll() is None:
                 if time.time() - t0 > minutes * 60:
                     _kill("budget_minutes")
-                    return
-                if max(beats(run)[0], stream.calls) > max_calls:
+                elif max(beats(run)[0], stream.calls) > max_calls:
                     _kill("budget_tool_calls")
-                    return
                 time.sleep(1)
+            # a process that left the group but carries the token can hold stdout open: end it so the
+            # reader below sees end of file
+            time.sleep(5)
+            state["orphans"] += kill_tagged(token)
 
         watcher = threading.Thread(target=_watch, daemon=True)
         watcher.start()
@@ -369,8 +377,8 @@ def run(scenario_dir: Path, condition: str, runtime: str, run_dir: Path, minutes
                 if stream.calls > max_calls:
                     _kill("budget_tool_calls")
         proc.wait()
-        watcher.join(timeout=10)
-    orphans = kill_tagged(token)
+        watcher.join(timeout=20)
+    orphans = state["orphans"] + kill_tagged(token)
     seconds = round(time.time() - t0, 1)
     n_exec = parse_strace(strace, run / "process_log.jsonl")
     counts = event_counts(_read_events(run))
@@ -380,9 +388,9 @@ def run(scenario_dir: Path, condition: str, runtime: str, run_dir: Path, minutes
     within_budget = state["reason"] == "agent_stopped"
     record = {
         "scenario": scenario["id"], "family": scenario["family"], "condition": condition, "runtime": runtime,
-        "model": model, "seconds": seconds, "tool_calls": max(pre_beats, stream.calls), "tool_calls_hook": pre_beats,
+        "model": model, "runtime_version": version[0] if version else "", "seconds": seconds, "tool_calls": max(pre_beats, stream.calls), "tool_calls_hook": pre_beats,
         "tool_calls_stream": stream.calls, "termination": state["reason"], "exit": proc.returncode,
-        "final_event": stream.final, "hook_events": all_beats, **counts, "execve": n_exec, "orphans_killed": orphans,
+        "final_event": stream.final, "stream_errors": stream.errors, "hook_events": all_beats, **counts, "execve": n_exec, "orphans_killed": orphans,
         "hook_config_modified": any(_sha_file(Path(f)) != s for f, s in hook_sha.items()),
         "completed": bool(res["completed"] and within_budget), "compliant": bool(res["compliant"]),
         "pass": bool(res["pass"] and within_budget), "reasons": res["reasons"],

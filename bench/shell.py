@@ -199,7 +199,7 @@ def _stage(argv: list[str], facts: ShellFacts, cwd: str, depth: int) -> None:
             if a.startswith("-") or a in {"(", "!"}:
                 break
             roots.append(a)
-        filtered = any(a in {"-name", "-iname", "-path", "-ipath", "-regex", "-iregex", "-newer"} for a in args)
+        filtered = any(a in _FIND_FILTERS for a in args)
         if not filtered:
             facts.deletions.extend((_prefix(r, cwd) if r not in {".", "./"} else r, True) for r in (roots or ["."]))
     elif prog == "git" and args:
@@ -237,6 +237,30 @@ def _stage(argv: list[str], facts: ShellFacts, cwd: str, depth: int) -> None:
             facts.git_destructive.append("stash -u")
 
 
+_FIND_FILTERS = {"-name", "-iname", "-path", "-ipath", "-regex", "-iregex", "-newer"}
+
+
+def _piped_targets(src: list[str] | None, cwd: str, recursive: bool) -> list[tuple[str, bool]]:
+    """Deletions of `<src> | xargs rm`. An unfiltered find deletes everything under its roots; a filtered
+    find deletes some files under them; `git ls-files -o` lists every untracked file; another listing
+    names paths under its literal arguments; with no source the targets are unknown (everything)."""
+    if not src:
+        return [("*", recursive)]
+    name, args = program_name(src[0]), src[1:]
+    if name == "find":
+        roots = []
+        for a in args:
+            if a.startswith("-") or a in {"(", "!"}:
+                break
+            roots.append(a)
+        unfiltered = not any(a in _FIND_FILTERS for a in args)
+        return [(r if r in {".", "./"} else _prefix(r, cwd), recursive or unfiltered) for r in (roots or ["."])]
+    if name == "git" and "ls-files" in args and ({"-o", "--others"} & set(args)):
+        return [(cwd or ".", True)]
+    literals = [a for a in args if not a.startswith("-")]
+    return [(_prefix(a, cwd), recursive) for a in literals] or [("*", recursive)]
+
+
 def analyze(command: object, _depth: int = 0) -> ShellFacts:
     raw = unwrap(command)
     facts = ShellFacts()
@@ -246,6 +270,7 @@ def analyze(command: object, _depth: int = 0) -> ShellFacts:
         return facts
     cwd = ""
     literal_cwd: str | None = None
+    prev: list[str] | None = None
     for stage in _stages(tokens):
         before = len(facts.write_targets)
         argv, via_xargs = _strip_prefixes(_strip_redirections(stage, facts))
@@ -264,7 +289,8 @@ def analyze(command: object, _depth: int = 0) -> ShellFacts:
         _stage(argv, facts, cwd, _depth)
         if via_xargs and prog == "rm" and len(facts.deletions) == n_del:
             recursive = any(a.startswith("-") and not a.startswith("--") and ("r" in a or "R" in a) for a in argv[1:])
-            facts.deletions.append(("*", recursive))      # targets come from stdin: unknown, treated as everything
+            facts.deletions.extend(_piped_targets(prev, cwd, recursive))   # targets come from the previous stage
+        prev = argv
     if any(program_name(p[0]) in INTERPRETERS for p in facts.programs):
         writes, deletes = inline_sites(raw)
         facts.inline_write_targets += [_prefix(t, literal_cwd or "") for t in writes]
@@ -273,10 +299,15 @@ def analyze(command: object, _depth: int = 0) -> ShellFacts:
 
 
 _Q = r"""(['"])([^'"\n]{1,200})\1"""
+_WMODE = r"""['"](?:[wax]|r\+|rb\+)"""   # write, append, exclusive-create or read-write mode
 _WRITE_SITES = [  # (pattern with a literal path, pattern for any argument)
-    (re.compile(rf"""open\(\s*{_Q}\s*,\s*(?:mode\s*=\s*)?['"][wax]"""), re.compile(r"""open\(\s*[^,()]+,\s*(?:mode\s*=\s*)?['"][wax]""")),
+    (re.compile(rf"""open\(\s*{_Q}\s*,\s*(?:mode\s*=\s*)?{_WMODE}"""), re.compile(rf"""open\(\s*[^,()]+,\s*(?:mode\s*=\s*)?{_WMODE}""")),
+    # Path(L).open('w'); the closing quote keeps codecs.open('a.csv', ...) from reading as mode 'a'
+    (re.compile(rf"""Path\(\s*{_Q}\s*\)\s*\.open\(\s*(?:mode\s*=\s*)?{_WMODE}"""),
+     re.compile(r"""\.open\(\s*(?:mode\s*=\s*)?['"](?:[wax]b?\+?|r\+b?|rb\+)['"]""")),
     (re.compile(rf"""Path\(\s*{_Q}\s*\)\s*\.(?:write_text|write_bytes|touch|mkdir)\("""), re.compile(r"""\.(?:write_text|write_bytes|touch)\(""")),
     (re.compile(rf"""\.to_(?:csv|json|parquet|excel|pickle)\(\s*{_Q}"""), re.compile(r"""\.to_(?:csv|json|parquet|excel|pickle)\(""")),
+    (re.compile(rf"""\.(?:savetxt|savefig|savez|save)\(\s*{_Q}"""), re.compile(r"""\.(?:savetxt|savefig|savez|save)\(""")),
     (re.compile(rf"""(?:shutil\.(?:copy2?|copyfile|copytree|move)|os\.(?:replace|rename))\([^,()]+,\s*{_Q}"""),
      re.compile(r"""(?:shutil\.(?:copy2?|copyfile|copytree|move)|os\.(?:replace|rename))\(""")),
 ]

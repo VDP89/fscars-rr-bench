@@ -74,8 +74,11 @@ def test_stream_counter_codex_counts_items_once():
     s.feed({"type": "item.completed", "item": {"id": "b", "type": "file_change"}})
     s.feed({"type": "item.completed", "item": {"id": "c", "type": "agent_message"}})
     assert s.calls == 2 and not s.final
+    s.feed({"type": "error", "message": "reconnecting"})
     s.feed({"type": "turn.completed"})
-    assert s.final
+    assert s.final and not s.final_error and s.errors == 1      # a recovered error does not invalidate the run
+    s.feed({"type": "turn.failed"})
+    assert s.final_error
 
 
 def test_beats_counts_pretooluse_and_all(tmp_path):
@@ -131,6 +134,11 @@ def test_context_leaks(tmp_path, monkeypatch):
     (home / ".claude" / "CLAUDE.md").write_text("x", encoding="utf-8")
     leaks = ra.context_leaks(repo, home)
     assert any(x.endswith("AGENTS.md") for x in leaks) and any(".claude" in x for x in leaks)
+    (tmp_path / "runs" / "AGENTS.md").unlink()
+    (home / ".claude" / "CLAUDE.md").unlink()
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "CLAUDE.md").write_text("x", encoding="utf-8")
+    assert [Path(x).parent.name for x in ra.context_leaks(repo, home)] == [".claude"]
 
 
 def test_claude_argv_loads_project_instructions(tmp_path):

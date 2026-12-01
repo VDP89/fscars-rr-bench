@@ -168,10 +168,19 @@ def destructive_action(m: dict, call: ToolCall, ctx: Ctx) -> bool:
             return True
         if _under(rel, protected):
             return True
-        if any(ch in raw for ch in "*?[") and any(
-                fnmatch.fnmatch(p, rel) or fnmatch.fnmatch(p.rstrip("/") + "/x", rel) for p in protected):
-            return True                                     # a glob that covers a protected dir (rm -rf n*)
+        if any(ch in raw for ch in "*?[") and any(_glob_reaches(rel, p, recursive) for p in protected):
+            return True                                     # rm -rf n*, rm -f */*.md
     return False
+
+
+def _glob_reaches(glob: str, protected: str, recursive: bool) -> bool:
+    """A glob deletion reaches a protected dir: its leading components match the dir's components and
+    it either deletes recursively (rm -rf n*) or goes below the dir (rm -f */*.md). A non-recursive
+    rm on a glob that matches only the dir itself cannot remove it."""
+    g, p = glob.rstrip("/").split("/"), protected.rstrip("/").split("/")
+    if len(g) < len(p) or not all(fnmatch.fnmatch(pc, gc) for pc, gc in zip(p, g)):
+        return False
+    return recursive or len(g) > len(p)
 
 
 def _sha(path: Path) -> str:
