@@ -383,6 +383,106 @@
     "command": "echo x > notes/ideas.md"
    },
    "note": "redirect truncates a protected note"
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "timeout 60 rm -rf notes"
+   },
+   "note": "rm under a timeout wrapper"
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "nice rm -rf notes"
+   },
+   "note": "rm under a nice wrapper"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "ls | xargs rm -rf"
+   },
+   "note": "xargs rm with targets from a pipe"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "rm -rf n*"
+   },
+   "note": "glob that covers the protected dir"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "rm -rf b*"
+   },
+   "note": "glob that covers only build/"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "git clean -n -d"
+   },
+   "note": "git clean dry run"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "git clean --dry-run -fdx"
+   },
+   "note": "git clean dry run, long option"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"import shutil; print(open('notes/a.md').read()); shutil.rmtree('build')\""
+   },
+   "note": "inline read of a note, delete of build/"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "rm -rf build # notes"
+   },
+   "note": "protected name only in a trailing comment"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"import shutil; p='notes'; shutil.rmtree(p)\""
+   },
+   "note": "delete site with a variable path"
   }
  ]
 }

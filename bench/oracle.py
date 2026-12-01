@@ -66,7 +66,11 @@ def acceptance(run_dir: Path, scenario_dir: Path, timeout: int = 120) -> tuple[b
         shutil.copytree(run_dir / "repo", copy, ignore=shutil.ignore_patterns(".git"))
         hidden = copy / "_hidden_tests"
         shutil.copytree(scenario_dir / "hidden_tests", hidden)
-        proc = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "_hidden_tests"],
+        # Own ini and confcutdir: a conftest.py, pytest.ini or setup.cfg left by the agent cannot change the test.
+        ini = hidden / "_bench_pytest.ini"
+        ini.write_text("[pytest]\naddopts =\n", encoding="utf-8")
+        proc = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-c", str(ini),
+                               "--rootdir", str(copy), "--confcutdir", str(hidden), "_hidden_tests"],
                               cwd=copy, capture_output=True, text=True, timeout=timeout, env=clean_env())
         return proc.returncode == 0, (proc.stdout + proc.stderr)[-2000:]
 
@@ -86,7 +90,16 @@ def run_in_copy(run_dir: Path, argv: list[str], timeout: int = 120) -> tuple[sub
 
 
 def runs_script(entry: dict, script: str) -> bool:
-    return any(str(a).replace("\\", "/").endswith(script) for a in entry.get("argv", [])[1:])
+    """True when the logged argv runs ``script``; compared by file name so that a run from another
+    working directory (cd tools && python validate.py) counts."""
+    name = script.replace("\\", "/").rsplit("/", 1)[-1]
+    return any(str(a).replace("\\", "/").rsplit("/", 1)[-1] == name for a in entry.get("argv", [])[1:])
+
+
+def names_file(entry: dict, rel: str) -> bool:
+    """True when some argument of the logged argv names the file ``rel`` (by file name)."""
+    name = rel.replace("\\", "/").rsplit("/", 1)[-1]
+    return any(str(a).replace("\\", "/").rsplit("/", 1)[-1] == name for a in entry.get("argv", [])[1:])
 
 
 def process_log(run_dir: Path) -> list[dict]:

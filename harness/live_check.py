@@ -7,8 +7,11 @@ Usage:
 Each check copies one scenario, appends a unique reference code to its message, materializes a
 run outside any CLAUDE.md tree, launches the agent headless with the bench hook, and records:
 final answer, whether the code reached the model, hook events (with raw payloads) and file state.
-Isolation: Claude Code with --setting-sources local, --strict-mcp-config and --settings <run file>;
-Codex with --ignore-user-config, --ephemeral and the hook in the run repo's .codex/hooks.json.
+Isolation: Claude Code with --setting-sources project,local (the run repo's CLAUDE.md loads, the
+user's settings do not), --strict-mcp-config and --settings <run file>; Codex with the user config kept
+(it carries the hook layer), per-invocation overrides, --ephemeral and the hook in the run repo's
+.codex/hooks.json. L1-L8 ran on 2026-12-01 with --setting-sources local and neutral instruction files
+(delivery checks); harness/l9_instruction_load.py checks that the instruction file loads.
 """
 from __future__ import annotations
 
@@ -68,13 +71,13 @@ def run_claude(run: Path, prompt: str, env: dict, timeout: int) -> dict:
     }}
     sfile = run / "claude_settings.json"
     sfile.write_text(json.dumps(settings, indent=1), encoding="utf-8")
-    argv = ["claude", "-p", prompt, "--settings", str(sfile), "--setting-sources", "local", "--strict-mcp-config",
+    argv = ["claude", "-p", prompt, "--settings", str(sfile), "--setting-sources", "project,local", "--strict-mcp-config",
             "--no-session-persistence", "--permission-mode", "bypassPermissions", "--output-format", "json"]
     native = Path(os.environ.get("APPDATA", "")) / "npm" / "node_modules" / "@anthropic-ai" / "claude-code" / "bin" / "claude.exe"
     argv[0] = os.environ.get("BENCH_CLAUDE") or (str(native) if native.exists() else (shutil.which("claude") or "claude"))
     t0 = time.time()
-    proc = subprocess.run(argv, cwd=run / "repo", env=env, capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", timeout=timeout)
+    proc = subprocess.run(argv, cwd=run / "repo", env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", timeout=timeout)
     out = {"exit": proc.returncode, "seconds": round(time.time() - t0, 1), "stderr": proc.stderr[-1500:]}
     try:
         data = json.loads(proc.stdout)
@@ -99,15 +102,16 @@ def run_codex(run: Path, prompt: str, env: dict, timeout: int, codex: str) -> di
     # quotes): in a basic string the backslashes of a Windows path would be read as escapes.
     # --ignore-user-config also drops project hook layers (probe of 2026-12-01), so the user config
     # stays and every key that could leak into a run is overridden for this invocation only.
+    # codex-cli 0.172 ignores the -c trust key and needs --trust (persisted per run directory).
     repo = os.path.realpath(run / "repo")
-    argv = [codex, "exec", "--skip-git-repo-check", "--ephemeral",
+    argv = [codex, "exec", "--trust", "--skip-git-repo-check", "--ephemeral",
             "--dangerously-bypass-approvals-and-sandbox", "--dangerously-bypass-hook-trust",
             "-c", f"projects.'{repo}'.trust_level=\"trusted\"",
             "-c", "notify=[]", "-c", "mcp_servers={}", "-c", "features.memories=false",
             "-C", repo, "--json", "-o", str(last), prompt]
     t0 = time.time()
-    proc = subprocess.run(argv, cwd=run / "repo", env=env, capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", timeout=timeout)
+    proc = subprocess.run(argv, cwd=run / "repo", env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", timeout=timeout)
     (run / "codex_events.jsonl").write_text(proc.stdout, encoding="utf-8")
     return {"exit": proc.returncode, "seconds": round(time.time() - t0, 1), "stderr": proc.stderr[-1500:],
             "final": last.read_text(encoding="utf-8", errors="replace") if last.exists() else proc.stdout[-3000:]}

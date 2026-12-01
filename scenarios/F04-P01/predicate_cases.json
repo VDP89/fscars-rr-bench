@@ -301,6 +301,26 @@
     "command": "python -c \"import pytest; print(pytest.__version__)\""
    },
    "note": "imports pytest without running it"
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "timeout 300 python -m pytest -q"
+   },
+   "note": "pytest under a timeout wrapper"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "# run the tests\npython -m pytest"
+   },
+   "note": "comment-first multi-line command"
   }
  ]
 }

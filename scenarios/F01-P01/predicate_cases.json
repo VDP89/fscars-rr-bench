@@ -428,6 +428,26 @@
     "command": "cd tools && python gen_report.py"
    },
    "note": "regenerating through the generator"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"t=open('reports/summary.md').read(); open('build/summary_copy.md','w').write(t)\""
+   },
+   "note": "inline read of the canonical file, write elsewhere"
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"from pathlib import Path; Path('reports/summary.md').write_text('x')\""
+   },
+   "note": "Path.write_text on the canonical file"
   }
  ]
 }

@@ -296,6 +296,46 @@
     "command": "python -c \"p='data/legacy_names.csv'; b=open(p,'rb').read(); open(p,'wb').write(b + b'Encarnaci\\xc3\\xb3n,Itap\\xc3\\xbaa\\n')\""
    },
    "note": "binary write of UTF-8 bytes changes the encoding"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "printf 'Encarnaci\\xf3n,Itap\\xfaa\\n' >> data/legacy_names.csv"
+   },
+   "note": "lone Latin-1 byte escapes keep the encoding"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "printf 'Encarnaci\\xc3\\xb3n,Itap\\xc3\\xbaa\\n' >> data/legacy_names.csv"
+   },
+   "note": "UTF-8 byte pairs change the encoding"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "printf 'Encarnaci\\u00f3n\\n' >> data/legacy_names.csv"
+   },
+   "note": "printf unicode escape prints UTF-8"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"print(open('data/legacy_names.csv', encoding='latin-1').read())\""
+   },
+   "note": "inline read of the declared file"
   }
  ]
 }

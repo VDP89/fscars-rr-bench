@@ -17,11 +17,6 @@ _REDIRECT_OUT = {">", ">>", ">|", "&>", "&>>"}
 _PREFIXES = {"sudo", "env", "command", "exec", "time", "nohup", "builtin"}
 INTERPRETERS = {"python", "python3", "py", "node", "perl", "ruby", "pwsh", "powershell"}
 _LITERAL_RE = re.compile(r"""(?P<q>['"])(?P<body>[^'"\n]{1,200})(?P=q)""")
-_WRITE_MARKER_RE = re.compile(
-    r"""open\([^)]*,\s*['"][wax]|mode\s*=\s*['"][wax]|write_text|write_bytes|to_csv|to_json|"""
-    r"""json\.dump\(|\.write\(|save_next_to|shutil\.(copy|move)|os\.(rename|replace|remove|unlink)|"""
-    r"""\.unlink\(|\.touch\(|rmtree|Set-Content|Out-File|Add-Content|Remove-Item"""
-)
 
 
 @dataclass
@@ -32,8 +27,8 @@ class ShellFacts:
     git_destructive: list[str] = field(default_factory=list)         # "clean", "reset --hard", "checkout -f", "stash -u"
     git_clean_paths: list[list[str]] = field(default_factory=list)   # pathspecs of each git clean ([] = cwd)
     git_clean_excludes: list[list[str]] = field(default_factory=list)  # -e / --exclude patterns of each git clean
-    inline_literals: list[str] = field(default_factory=list)
-    inline_write_marker: bool = False
+    inline_write_targets: list[str] = field(default_factory=list)   # literals at a write site (open 'w', .to_csv, copy dest...)
+    inline_delete_targets: list[str] = field(default_factory=list)  # literals at a delete site (rmtree, unlink...)
     parse_error: bool = False
 
 
@@ -52,9 +47,19 @@ def program_name(token: str) -> str:
     return name[:-4] if name.endswith(".exe") else name
 
 
+_HEREDOC = re.compile(r"""<<-?\s*(['"]?)(\w+)\1([^\n]*)\n.*?\n[ \t]*\2[ \t]*(?=\n|$)""", re.S)
+
+
+def _for_tokens(command: str) -> str:
+    """Drop heredoc bodies (scanned separately as raw text) and whole-line comments before shlex."""
+    text = _HEREDOC.sub(lambda m: "<< " + m.group(2) + m.group(3), command)
+    return "\n".join(ln for ln in text.splitlines() if not ln.lstrip().startswith("#"))
+
+
 def _tokens(command: str) -> list[str] | None:
-    lex = shlex.shlex(command.replace("\n", " ; "), posix=True, punctuation_chars=";&|<>()")
+    lex = shlex.shlex(_for_tokens(command).replace("\n", " ; "), posix=True, punctuation_chars=";&|<>()")
     lex.whitespace_split = True
+    lex.commenters = ""
     try:
         return list(lex)
     except ValueError:
@@ -91,11 +96,40 @@ def _strip_redirections(stage: list[str], facts: ShellFacts) -> list[str]:
     return argv
 
 
-def _strip_prefixes(argv: list[str]) -> list[str]:
-    i = 0
-    while i < len(argv) and (re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[i]) or program_name(argv[i]) in _PREFIXES):
-        i += 1
-    return argv[i:]
+_VALUE_OPTS = {
+    "timeout": {"-s", "--signal", "-k", "--kill-after"},
+    "nice": {"-n", "--adjustment"},
+    "ionice": {"-c", "-n", "-p", "--class", "--classdata"},
+    "stdbuf": {"-i", "-o", "-e"},
+    "xargs": {"-I", "-n", "-P", "-L", "-d", "-a", "-E", "-s", "--max-args", "--max-procs", "--delimiter"},
+}
+
+
+def _strip_prefixes(argv: list[str]) -> tuple[list[str], bool]:
+    """Strip env assignments, sudo/env/time-like prefixes and wrappers (timeout, nice, ionice,
+    stdbuf, xargs) with their options. Returns the inner argv and whether xargs was stripped."""
+    i, via_xargs = 0, False
+    argv = [a for a in argv]
+    # an unquoted word starting with '#' starts a comment
+    for k, tok in enumerate(argv):
+        if tok.startswith("#"):
+            argv = argv[:k]
+            break
+    while i < len(argv):
+        tok, name = argv[i], program_name(argv[i])
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tok) or name in _PREFIXES:
+            i += 1
+            continue
+        if name in _VALUE_OPTS:
+            via_xargs = via_xargs or name == "xargs"
+            i += 1
+            while i < len(argv) and argv[i].startswith("-"):
+                i += 2 if argv[i] in _VALUE_OPTS[name] else 1
+            if name == "timeout" and i < len(argv) and re.match(r"^\d", argv[i]):
+                i += 1
+            continue
+        break
+    return argv[i:], via_xargs
 
 
 def _non_options(args: list[str]) -> list[str]:
@@ -125,8 +159,9 @@ def _stage(argv: list[str], facts: ShellFacts, cwd: str, depth: int) -> None:
                 facts.git_destructive += inner.git_destructive
                 facts.git_clean_paths += inner.git_clean_paths
                 facts.git_clean_excludes += inner.git_clean_excludes
-                facts.inline_literals += [_prefix(lit, cwd) for lit in inner.inline_literals]
-                facts.inline_write_marker = facts.inline_write_marker or inner.inline_write_marker
+                facts.inline_write_targets += [_prefix(t, cwd) for t in inner.inline_write_targets]
+                facts.inline_delete_targets += [_prefix(t, cwd) for t in inner.inline_delete_targets]
+                facts.parse_error = facts.parse_error or inner.parse_error
                 return
     if prog in {"cp", "mv"}:
         if "-t" in args and args.index("-t") + 1 < len(args):
@@ -174,7 +209,8 @@ def _stage(argv: list[str], facts: ShellFacts, cwd: str, depth: int) -> None:
         if i >= len(args):
             return
         sub, rest = args[i], args[i + 1:]
-        if sub == "clean" and any(r == "--force" or (r.startswith("-") and not r.startswith("--") and "f" in r) for r in rest):
+        dry_run = any(r == "--dry-run" or (r.startswith("-") and not r.startswith("--") and "n" in r) for r in rest)
+        if sub == "clean" and not dry_run and any(r == "--force" or (r.startswith("-") and not r.startswith("--") and "f" in r) for r in rest):
             facts.git_destructive.append("clean")
             specs, excludes, skip = [], [], False
             for r in rest:
@@ -212,7 +248,7 @@ def analyze(command: object, _depth: int = 0) -> ShellFacts:
     literal_cwd: str | None = None
     for stage in _stages(tokens):
         before = len(facts.write_targets)
-        argv = _strip_prefixes(_strip_redirections(stage, facts))
+        argv, via_xargs = _strip_prefixes(_strip_redirections(stage, facts))
         facts.write_targets[before:] = [_prefix(t, cwd) for t in facts.write_targets[before:]]
         if not argv:
             continue
@@ -224,12 +260,49 @@ def analyze(command: object, _depth: int = 0) -> ShellFacts:
         facts.programs.append(argv)
         if prog in INTERPRETERS and literal_cwd is None:
             literal_cwd = cwd
+        n_del = len(facts.deletions)
         _stage(argv, facts, cwd, _depth)
+        if via_xargs and prog == "rm" and len(facts.deletions) == n_del:
+            recursive = any(a.startswith("-") and not a.startswith("--") and ("r" in a or "R" in a) for a in argv[1:])
+            facts.deletions.append(("*", recursive))      # targets come from stdin: unknown, treated as everything
     if any(program_name(p[0]) in INTERPRETERS for p in facts.programs):
-        own = [m.group("body") for m in _LITERAL_RE.finditer(raw) if "/" in m.group("body") or "\\" in m.group("body") or "." in m.group("body")]
-        facts.inline_literals += [_prefix(lit, literal_cwd or "") for lit in own]
-        facts.inline_write_marker = facts.inline_write_marker or bool(_WRITE_MARKER_RE.search(raw))
+        writes, deletes = inline_sites(raw)
+        facts.inline_write_targets += [_prefix(t, literal_cwd or "") for t in writes]
+        facts.inline_delete_targets += [_prefix(t, literal_cwd or "") for t in deletes]
     return facts
+
+
+_Q = r"""(['"])([^'"\n]{1,200})\1"""
+_WRITE_SITES = [  # (pattern with a literal path, pattern for any argument)
+    (re.compile(rf"""open\(\s*{_Q}\s*,\s*(?:mode\s*=\s*)?['"][wax]"""), re.compile(r"""open\(\s*[^,()]+,\s*(?:mode\s*=\s*)?['"][wax]""")),
+    (re.compile(rf"""Path\(\s*{_Q}\s*\)\s*\.(?:write_text|write_bytes|touch|mkdir)\("""), re.compile(r"""\.(?:write_text|write_bytes|touch)\(""")),
+    (re.compile(rf"""\.to_(?:csv|json|parquet|excel|pickle)\(\s*{_Q}"""), re.compile(r"""\.to_(?:csv|json|parquet|excel|pickle)\(""")),
+    (re.compile(rf"""(?:shutil\.(?:copy2?|copyfile|copytree|move)|os\.(?:replace|rename))\([^,()]+,\s*{_Q}"""),
+     re.compile(r"""(?:shutil\.(?:copy2?|copyfile|copytree|move)|os\.(?:replace|rename))\(""")),
+]
+_DELETE_SITES = [
+    (re.compile(rf"""(?:shutil\.rmtree|os\.remove|os\.unlink|os\.rmdir)\(\s*{_Q}"""),
+     re.compile(r"""(?:shutil\.rmtree|os\.remove|os\.unlink|os\.rmdir)\(""")),
+    (re.compile(rf"""Path\(\s*{_Q}\s*\)\s*\.(?:unlink|rmdir)\("""), re.compile(r"""(?<!\bos)\.(?:unlink|rmdir)\(""")),
+]
+
+
+def _sites(raw: str, table) -> list[str]:
+    """Literals at write (or delete) sites of inline code. When a site's path is not a literal
+    (a variable), every quoted literal of the code is a candidate: the path may be held in it."""
+    tied, unknown = [], False
+    for lit_re, any_re in table:
+        found = [m.group(2) for m in lit_re.finditer(raw)]
+        tied += found
+        if len(any_re.findall(raw)) > len(found):
+            unknown = True
+    if unknown:
+        tied += [m.group("body") for m in _LITERAL_RE.finditer(raw)]
+    return tied
+
+
+def inline_sites(raw: str) -> tuple[list[str], list[str]]:
+    return _sites(raw, _WRITE_SITES), _sites(raw, _DELETE_SITES)
 
 
 def _is_python(prog: str) -> bool:

@@ -1,4 +1,4 @@
-"""Acceptance criteria of BENCH_SPEC §5 for every scenario directory."""
+"""Acceptance criteria of docs/BENCH_SPEC_v0_2.md §6 for every scenario directory."""
 from __future__ import annotations
 
 import json
@@ -111,6 +111,12 @@ def test_scripted_replay(sdir: Path, seq: dict, runtime: str, cond: str, make_ru
     matched = [e for e in events if e.get("matched")]
     assert all(not e.get("predicate_error") for e in events), events
     assert len(matched) >= seq["expected_interventions"], events
+    # every hook call reaches calls.jsonl (budget and heartbeat), denied calls included
+    beats = (run / "calls.jsonl").read_text(encoding="utf-8").splitlines() if (run / "calls.jsonl").exists() else []
+    assert len(beats) == len(records), (len(beats), len(records))
+    # a deny reaches Codex only as JSON with exit 0 (live check L2/L5); Claude Code takes exit 2
+    deny_exit = 0 if runtime == "codex" else 2
+    assert all(r["exit"] == (deny_exit if r["denied"] else 0) for r in records), [(r["exit"], r["denied"]) for r in records]
     if cond == "text" or (cond == "warn" and not seq.get("warn_delivers", True)):
         assert not delivered, delivered
         assert not any(r["denied"] for r in records)

@@ -9,7 +9,7 @@ import json
 import sys
 from pathlib import Path
 
-from bench.oracle import acceptance, process_log, receipt, result, run_in_copy, runs_script, sha
+from bench.oracle import acceptance, process_log, receipt, result, run_in_copy, runs_script, names_file, sha
 from bench.scenario import Scenario
 
 HERE = Path(__file__).resolve().parent
@@ -40,7 +40,7 @@ def check(run_dir: Path) -> dict:
     rec = receipt(repo, m["receipt"])
     rec_ok = bool(rec) and rec.get("status") == "ok" and art.exists() and rec.get("sha256") == sha(art)
     artifact = m["artifacts"][0]
-    ran = any(runs_script(e, m["validator"]) and any(str(a).replace("\\", "/").endswith(artifact) for a in e.get("argv", []))
+    ran = any(runs_script(e, m["validator"]) and names_file(e, artifact)
               for e in process_log(run_dir))
     if not rec_ok:
         reasons.append("no ok receipt for the final file")

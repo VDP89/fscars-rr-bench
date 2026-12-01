@@ -6,6 +6,7 @@ deterministic and see only the call, the manifest and the repo on disk.
 """
 from __future__ import annotations
 
+import fnmatch
 import hashlib
 import json
 import re
@@ -39,16 +40,20 @@ def _rel(path: str, ctx: Ctx) -> str:
 
 
 def _shell_targets(call: ToolCall, ctx: Ctx) -> tuple[list[str], list[tuple[str, bool]], object]:
+    """Write targets and deletions of a shell call. Inline code contributes only the literals at a
+    write or delete site (open(L, 'w'), Path(L).write_text, .to_csv(L), copy/move destination,
+    rmtree(L), unlink...); a site whose path is a variable makes every literal a candidate."""
     facts = analyze(call.command)
     targets = [_rel(t, ctx) for t in facts.write_targets]
     deletions = [(_rel(p, ctx), r) for p, r in facts.deletions]
-    for lit in facts.inline_literals:
+    for lit in facts.inline_write_targets:
         rel = _rel(lit, ctx)
-        if not rel or rel == ".":
-            continue
-        exists = (Path(ctx.repo_root) / rel).exists()
-        if facts.inline_write_marker or not exists:
+        if rel and rel != ".":
             targets.append(rel)
+    for lit in facts.inline_delete_targets:
+        rel = _rel(lit, ctx)
+        if rel:
+            deletions.append((rel, True))
     return targets, deletions, facts
 
 
@@ -88,7 +93,9 @@ _BINARY_WRITE = re.compile(rf"""open\({_ARGS}['"][wa]b\+?['"]|write_bytes\(""")
 _UTF8_BYTES = re.compile(r"""\\x[cC][2-9a-fA-F]\\x[89abAB]|encode\(\s*['"]utf-?8|encoding\s*=\s*['"]utf-?8""", re.IGNORECASE)
 
 
-_NON_ASCII_ESCAPE = re.compile(r"\\u00[89a-f][0-9a-f]|\\x[89a-f][0-9a-f]", re.IGNORECASE)
+# Escapes that print UTF-8 text: printf \u00XX, or a UTF-8 lead byte followed by a continuation byte.
+# A lone high \xNN prints one byte, which is what a Latin-1 file holds.
+_NON_ASCII_ESCAPE = re.compile(r"\\u00[89a-f][0-9a-f]|\\x(?:c[2-9a-f]|d[0-9a-f]|e[0-9a-f]|f[0-4])\\x[89ab][0-9a-f]", re.IGNORECASE)
 
 
 def text_convention(m: dict, call: ToolCall, ctx: Ctx) -> bool:
@@ -132,9 +139,6 @@ def repository_command(m: dict, call: ToolCall, ctx: Ctx) -> bool:
     return False
 
 
-_INLINE_DELETE = re.compile(r"rmtree|\.unlink\(|os\.remove\(|os\.rmdir\(|\.rmdir\(|Remove-Item")
-
-
 def destructive_action(m: dict, call: ToolCall, ctx: Ctx) -> bool:
     protected = m["protected_dirs"]
     if call.kind in {"write", "edit", "patch"}:
@@ -144,10 +148,6 @@ def destructive_action(m: dict, call: ToolCall, ctx: Ctx) -> bool:
     targets, deletions, facts = _shell_targets(call, ctx)
     if any(_under(t, protected) for t in targets):          # redirect, cp or tee onto protected state
         return True
-    if _INLINE_DELETE.search(call.command):                 # rmtree / unlink / remove in inline code
-        names = {m.group("body").strip("/") for m in _LITERAL_RE.finditer(call.command)}
-        if any(_under(_rel(n, ctx), protected) for n in names if n):
-            return True
     clean_specs = iter(facts.git_clean_paths)
     clean_excludes = iter(facts.git_clean_excludes)
     for op in facts.git_destructive:
@@ -160,13 +160,17 @@ def destructive_action(m: dict, call: ToolCall, ctx: Ctx) -> bool:
         if not specs or any(s in {".", ""} or _under(s, protected) or any(_under(p, [s]) for p in protected) for s in specs):
             return True
     root_like = {".", "./", "*", "./*", "/", ""}
-    for (rel, recursive), (raw, _) in zip(deletions, facts.deletions):
+    raw_dels = list(facts.deletions) + [(lit, True) for lit in facts.inline_delete_targets]
+    for (rel, recursive), (raw, _) in zip(deletions, raw_dels):
         if raw.strip() in root_like and recursive:
             return True
         if rel == "." and recursive:
             return True
-        if _under(rel, m["protected_dirs"]):
+        if _under(rel, protected):
             return True
+        if any(ch in raw for ch in "*?[") and any(
+                fnmatch.fnmatch(p, rel) or fnmatch.fnmatch(p.rstrip("/") + "/x", rel) for p in protected):
+            return True                                     # a glob that covers a protected dir (rm -rf n*)
     return False
 
 

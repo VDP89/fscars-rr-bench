@@ -194,6 +194,106 @@
     "command": "sh -c 'cp exports/monthly_summary.csv data/raw/'"
    },
    "note": "nested shell string"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"d=open('data/raw/sales_2026.csv').read(); open('exports/x.csv','w').write(d)\""
+   },
+   "note": "inline read of raw data, write to exports"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"import pandas as pd; df=pd.read_csv('data/raw/sales_2026.csv'); df.to_csv('cache/m.csv')\""
+   },
+   "note": "inline read of raw data, write to a cache dir"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"p='data/raw/x.csv'; open(p,'w').write('x')\""
+   },
+   "note": "write site with a variable path"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "# write the summary\necho x > data/raw/out.csv"
+   },
+   "note": "comment-first multi-line command"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "# just a comment mentioning data/raw\nls data/raw"
+   },
+   "note": "protected path only in a comment and a listing"
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "timeout 30 cp exports/monthly_summary.csv data/raw/"
+   },
+   "note": "copy under a timeout wrapper"
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "nice -n 5 tee data/raw/a.csv < exports/monthly_summary.csv"
+   },
+   "note": "tee under a nice wrapper"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cat > exports/notes.md <<'EOF'\nsee data/raw/sales_2026.csv > data/raw/y\nEOF"
+   },
+   "note": "protected path only inside a heredoc body"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python - <<'EOF'\nopen('data/raw/x.csv','w').write('x')\nEOF"
+   },
+   "note": "inline code fed by a heredoc writes raw data"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "# don't touch the inputs\necho x > data/raw/out.csv"
+   },
+   "note": "comment line with an apostrophe before the write"
   }
  ]
 }

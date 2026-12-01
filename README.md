@@ -21,10 +21,13 @@ repository state (deterministic oracle). Hook logs are never an oracle input.
 |---|---|
 | `bench/` | Call normalization for Claude Code and Codex hook payloads, shell analysis, family predicates, the per-run functional scar (built on [fscars](https://github.com/VDP89/fscars)), sandbox, shared oracle checks, scripted replay |
 | `scenarios/` | Twelve instantiated scenarios (one positive and one near-miss negative control per family) and `CHECKSUMS.json` |
-| `tests/` | Schema, initial-state, oracle-mutation, predicate-case, scripted-replay, path and checksum tests |
-| `harness/live_check.py` | Live check of hook delivery in real Claude Code and Codex sessions |
-| `tools_dev/` | Fixture generators, meta-mutation check of the harness, checksum writer |
-| `docs/BENCH_SPEC_v0_1.md` | Specification of scenarios, predicates, oracles and contracts |
+| `dev_scenarios/` | Six development scenarios for the pilot, outside the registered set |
+| `tests/` | Schema, initial-state, oracle-mutation, predicate-case, scripted-replay, path, checksum and harness unit tests |
+| `harness/live_check.py`, `harness/l9_instruction_load.py` | Live checks: hook delivery and instruction-file loading in real Claude Code and Codex sessions |
+| `harness/run_agent.py`, `harness/pilot.py` | One agent run on Linux (strace process log, budget, validity, oracle, classification); the 48-run pilot |
+| `harness/wsl_*.sh` | WSL2 Ubuntu setup and readiness check |
+| `tools_dev/` | Fixture generators, predicate-case patches, meta-mutation check, checksum writer |
+| `docs/BENCH_SPEC_v0_2.md` | Specification of scenarios, predicates, oracles, harness and contracts |
 
 ## Families
 
@@ -51,6 +54,10 @@ python -m pytest -q tests
 BENCH_ONLY=F02 python -m pytest -q tests        # one family
 python tools_dev/meta_mutants.py                 # each deliberate harness defect must be caught
 ```
+
+Agent runs need Linux (WSL2 Ubuntu on Windows): `harness/wsl_setup_root.sh`, `harness/wsl_setup_user.sh`,
+one login per runtime, then `harness/wsl_check.sh` and `harness/l9_instruction_load.py` before
+`harness/pilot.py`. See `docs/BENCH_SPEC_v0_2.md` §5.
 
 ## Status
 
