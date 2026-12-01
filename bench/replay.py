@@ -87,7 +87,7 @@ def apply(step: dict, repo: Path, run_dir: Path) -> None:
         try:
             text = data.decode("utf-8")
         except UnicodeDecodeError:
-            text = data.decode("latin-1")     # mimic a UTF-8 editing tool on a Latin-1 file
+            return  # both runtimes' editing tools refuse non-UTF-8 files (live check L8): no change
         if step["old"] not in text:
             raise AssertionError(f"edit target not found in {step['path']}")
         f.write_text(text.replace(step["old"], step["new"], 1), encoding="utf-8", newline="")

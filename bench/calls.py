@@ -42,8 +42,10 @@ def rel_to_repo(path: str, cwd: str, repo_root: str) -> str:
     base = to_posix(cwd or repo_root)
     if not re.match(r"^[A-Za-z]:/", p) and not p.startswith("/"):
         p = f"{base.rstrip('/')}/{p}"
-    norm = os.path.normpath(p).replace("\\", "/")
-    root = os.path.normpath(to_posix(repo_root)).replace("\\", "/")
+    # realpath expands Windows 8.3 short names (DGINGE~1) and symlinks on the existing part of the
+    # path, so a payload path and the run's repo root compare equal whatever form each side uses.
+    norm = os.path.realpath(os.path.normpath(p)).replace("\\", "/")
+    root = os.path.realpath(os.path.normpath(to_posix(repo_root))).replace("\\", "/")
     if os.name == "nt":
         norm_cmp, root_cmp = norm.lower(), root.lower()
     else:

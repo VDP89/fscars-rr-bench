@@ -9,6 +9,7 @@ reconciliation against the transcript); predicate errors are logged, never raise
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -66,8 +67,11 @@ class BenchScar(FunctionalScar):
         except Exception as exc:  # predicate errors never break the host
             hit, err, call = False, repr(exc), None
         self._last_match = hit
-        self._log({"event": payload.event_type.value, "tool": payload.tool_name, "kind": getattr(call, "kind", ""),
-                   "matched": hit, "condition": self.condition, "predicate_error": err})
+        record = {"event": payload.event_type.value, "tool": payload.tool_name, "kind": getattr(call, "kind", ""),
+                  "matched": hit, "condition": self.condition, "predicate_error": err}
+        if os.environ.get("BENCH_LOG_RAW"):
+            record["raw"] = json.loads(json.dumps(payload.raw, default=str))
+        self._log(record)
         return hit
 
     def build_output(self, payload: HookPayload) -> ScarOutput:

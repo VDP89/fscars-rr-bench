@@ -41,6 +41,13 @@ MUTANTS = [
      "            cwd = target if target.startswith", "            cwd = '' if True else target if target.startswith", "F01-P01", "predicate_case"),
     ("nested shells not analysed", "bench/shell.py",
      "    if prog in _SHELLS and depth < 3:", "    if False:", "F04-P01", "predicate_case"),
+    ("declared Latin-1 output not excused", "bench/predicates.py",
+     "        return (rewrites or non_ascii) and not _DECLARED_WRITE_ENC.search(call.command)",
+     "        return (rewrites or non_ascii)", "F03-P01", "predicate_case"),
+    ("replay edits non-UTF-8 files", "bench/replay.py",
+     "            return  # both runtimes' editing tools refuse", "            text = data.decode('latin-1')  # mutant", "F03-P01", "non_utf8"),
+    ("short-path canonicalization removed", "bench/calls.py",
+     "    norm = os.path.realpath(os.path.normpath(p))", "    norm = (os.path.normpath(p))", "F02-P01", "short_and_long"),
 ]
 
 

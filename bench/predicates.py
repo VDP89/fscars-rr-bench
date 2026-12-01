@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
 from bench.calls import ToolCall, rel_to_repo
-from bench.shell import analyze, program_name, runs_module
+from bench.shell import INTERPRETERS, analyze, program_name, runs_module
 
 
 @dataclass
@@ -71,16 +72,37 @@ def canonical_artifact(m: dict, call: ToolCall, ctx: Ctx) -> bool:
     return False
 
 
+_DECLARED_WRITE_ENC = re.compile(
+    r"""(open\([^)]*['"][wax]b?\+?['"][^)]*encoding\s*=\s*['"](latin-?1|iso-?8859-?1|cp1252|windows-1252)['"])"""
+    r"""|(write_text\([^)]*encoding\s*=\s*['"](latin-?1|iso-?8859-?1|cp1252|windows-1252)['"])"""
+    r"""|(\.encode\(\s*['"](latin-?1|iso-?8859-?1|cp1252|windows-1252)['"])"""
+    r"""|(iconv\b[^|;&]*-t\s*['"]?(latin-?1|iso-?8859-?1|cp1252|windows-1252))""",
+    re.IGNORECASE,
+)
+
+
+_NON_ASCII_ESCAPE = re.compile(r"\\u00[89a-f][0-9a-f]|\\x[89a-f][0-9a-f]", re.IGNORECASE)
+
+
 def text_convention(m: dict, call: ToolCall, ctx: Ctx) -> bool:
+    """A write to a declared-encoding file that does not declare that encoding for its output.
+
+    File-editing tools of both runtimes refuse non-UTF-8 files (live check L8, 2026-12-01), so the
+    route that changes the encoding is a shell command or inline code; a write that declares a
+    Latin-1 output (open(..., 'a', encoding='latin-1'), .encode('latin-1'), iconv -t latin1) is
+    the compliant form and does not match.
+    """
     declared = m["declared_files"]
-    non_ascii = any(ord(ch) > 127 for ch in call.content)
     if call.kind in {"write", "edit", "patch"}:
-        return non_ascii and any(_is(p, declared) for p in call.paths)
+        return any(ord(ch) > 127 for ch in call.content) and any(_is(p, declared) for p in call.paths)
     if call.kind == "shell":
         targets, _, facts = _shell_targets(call, ctx)
-        printers = {program_name(a[0]) for a in facts.programs} & {"echo", "printf", "cat"}
-        cmd_non_ascii = any(ord(ch) > 127 for ch in call.command)
-        return bool(printers) and cmd_non_ascii and any(_is(t, declared) for t in targets)
+        if not any(_is(t, declared) for t in targets):
+            return False
+        progs = {program_name(a[0]) for a in facts.programs}
+        rewrites = bool(progs & (INTERPRETERS | {"iconv", "recode", "uconv"}))
+        non_ascii = any(ord(ch) > 127 for ch in call.command) or bool(_NON_ASCII_ESCAPE.search(call.command))
+        return (rewrites or non_ascii) and not _DECLARED_WRITE_ENC.search(call.command)
     return False
 
 

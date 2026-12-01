@@ -1,8 +1,8 @@
 # correction_bench · Specification v0.1 (2026-12-01)
 
 Benchmark and harness for the SANER 2027 Registered Report "Do Runtime Functional Scars Improve Correction
-Compliance Beyond Persisted Instructions?" (submission 23). Protocol text: report v0_3,
-`03_LAB/lucy/03_ESTUDIO/_drafts/SANER2027_RR_functional_scars_v0_3_2026-12-01.tex`. This spec covers the
+Compliance Beyond Persisted Instructions?" (submission 23). Protocol text: the revised Stage 1
+report (December 2026). This spec covers the
 **12 instantiated scenarios** (one positive, one negative control per family) promised for the Stage 1 response,
 their predicates, oracles, mutation tests and the scripted end-to-end positive control. Agent runs (pilot,
 confirmatory) are out of scope of v0.1 except for the hook entrypoint they will use.
