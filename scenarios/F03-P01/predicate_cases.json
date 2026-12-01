@@ -266,6 +266,36 @@
     "command": "echo 'Pilar,Neembucu' >> data/legacy_names.csv"
    },
    "note": "ASCII-only append keeps Latin-1"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"import pathlib; p=pathlib.Path('data/legacy_names.csv'); p.write_text(p.read_text(encoding='latin-1') + 'X', encoding='utf-8')\""
+   },
+   "note": "nested read declares latin-1, the write declares utf-8"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"p='data/legacy_names.csv'; b=open(p,'rb').read(); open(p,'wb').write(b + b'Encarnaci\\xf3n,Itap\\xfaa\\n')\""
+   },
+   "note": "binary write of single Latin-1 bytes keeps the encoding"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"p='data/legacy_names.csv'; b=open(p,'rb').read(); open(p,'wb').write(b + b'Encarnaci\\xc3\\xb3n,Itap\\xc3\\xbaa\\n')\""
+   },
+   "note": "binary write of UTF-8 bytes changes the encoding"
   }
  ]
 }

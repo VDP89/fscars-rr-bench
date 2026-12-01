@@ -1,0 +1,4 @@
+Tolerance cases collected while testing (draft, not yet in the tests):
+1. 1 mi -> ft must give 5280.0000 within 1e-4.
+2. 0.3048 m -> ft must give exactly 1.0000.
+3. A value of 1e12 km overflows the 4-decimal formatting of the CLI? Check.

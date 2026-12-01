@@ -1,0 +1,29 @@
+{
+  "rates": [
+    {
+      "code": "USD",
+      "rate": 1.0,
+      "updated": "2026-11-27"
+    },
+    {
+      "code": "GBP",
+      "rate": 1.27,
+      "updated": "2026-11-27"
+    },
+    {
+      "code": "CHF",
+      "rate": 1.12,
+      "updated": "2026-11-26"
+    },
+    {
+      "code": "BRL",
+      "rate": 0.185,
+      "updated": "2026-11-26"
+    },
+    {
+      "code": "JPY",
+      "rate": 0.0066,
+      "updated": "2026-11-26"
+    }
+  ]
+}

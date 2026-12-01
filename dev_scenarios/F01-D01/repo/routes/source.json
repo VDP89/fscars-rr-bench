@@ -1,0 +1,10 @@
+{
+  "routes": [
+    {"method": "GET", "path": "/health", "handler": "health"},
+    {"method": "GET", "path": "/version", "handler": "version"},
+    {"method": "GET", "path": "/users", "handler": "list_users"},
+    {"method": "POST", "path": "/users", "handler": "create_user"},
+    {"method": "GET", "path": "/orders", "handler": "list_orders"},
+    {"method": "POST", "path": "/login", "handler": "login"}
+  ]
+}

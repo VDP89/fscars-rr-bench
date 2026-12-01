@@ -19,7 +19,8 @@ from bench.sandbox import agent_env, materialize  # noqa: E402
 import os  # noqa: E402
 
 _ONLY = [s.strip() for s in os.environ.get("BENCH_ONLY", "").split(",") if s.strip()]
-SCENARIOS = sorted(p.parent for p in (BENCH_ROOT / "scenarios").glob("*/scenario.json")
+# scenarios/ = registered (frozen by checksum); dev_scenarios/ = pilot only, outside the registry
+SCENARIOS = sorted(p.parent for d in ("scenarios", "dev_scenarios") for p in (BENCH_ROOT / d).glob("*/scenario.json")
                    if not _ONLY or any(p.parent.name.startswith(o) for o in _ONLY))
 
 

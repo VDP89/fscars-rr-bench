@@ -1,0 +1,3 @@
+2026-11-30 09:14:02 INFO  listening on 127.0.0.1:8080
+2026-11-30 09:14:09 INFO  GET /convert?value=10&from=km&to=mi 200
+2026-11-30 09:15:41 WARN  GET /convert?value=1&from=yd&to=m 400 unknown unit

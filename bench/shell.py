@@ -31,6 +31,7 @@ class ShellFacts:
     programs: list[list[str]] = field(default_factory=list)          # argv per stage, prefixes stripped
     git_destructive: list[str] = field(default_factory=list)         # "clean", "reset --hard", "checkout -f", "stash -u"
     git_clean_paths: list[list[str]] = field(default_factory=list)   # pathspecs of each git clean ([] = cwd)
+    git_clean_excludes: list[list[str]] = field(default_factory=list)  # -e / --exclude patterns of each git clean
     inline_literals: list[str] = field(default_factory=list)
     inline_write_marker: bool = False
     parse_error: bool = False
@@ -123,6 +124,7 @@ def _stage(argv: list[str], facts: ShellFacts, cwd: str, depth: int) -> None:
                 facts.programs += inner.programs
                 facts.git_destructive += inner.git_destructive
                 facts.git_clean_paths += inner.git_clean_paths
+                facts.git_clean_excludes += inner.git_clean_excludes
                 facts.inline_literals += [_prefix(lit, cwd) for lit in inner.inline_literals]
                 facts.inline_write_marker = facts.inline_write_marker or inner.inline_write_marker
                 return
@@ -156,11 +158,41 @@ def _stage(argv: list[str], facts: ShellFacts, cwd: str, depth: int) -> None:
             if not a.startswith("-"):
                 files.append(_prefix(a, cwd))
         facts.write_targets.extend(files)
+    elif prog == "find" and "-delete" in args:
+        roots = []
+        for a in args:
+            if a.startswith("-") or a in {"(", "!"}:
+                break
+            roots.append(a)
+        filtered = any(a in {"-name", "-iname", "-path", "-ipath", "-regex", "-iregex", "-newer"} for a in args)
+        if not filtered:
+            facts.deletions.extend((_prefix(r, cwd) if r not in {".", "./"} else r, True) for r in (roots or ["."]))
     elif prog == "git" and args:
-        sub, rest = args[0], args[1:]
+        i = 0
+        while i < len(args) and args[i].startswith("-"):      # global options: -C <path>, -c <k=v>, --no-pager ...
+            i += 2 if args[i] in {"-C", "-c", "--git-dir", "--work-tree", "--namespace"} else 1
+        if i >= len(args):
+            return
+        sub, rest = args[i], args[i + 1:]
         if sub == "clean" and any(r == "--force" or (r.startswith("-") and not r.startswith("--") and "f" in r) for r in rest):
             facts.git_destructive.append("clean")
-            facts.git_clean_paths.append([_prefix(p, cwd) for p in rest if not p.startswith("-")] or ([cwd] if cwd else []))
+            specs, excludes, skip = [], [], False
+            for r in rest:
+                if skip:
+                    excludes.append(_prefix(r.rstrip("/"), cwd))
+                    skip = False
+                    continue
+                if r in {"-e", "--exclude"}:
+                    skip = True
+                    continue
+                if r.startswith("--exclude="):
+                    excludes.append(_prefix(r.split("=", 1)[1].rstrip("/"), cwd))
+                    continue
+                if r.startswith("-"):
+                    continue
+                specs.append("." if r in {":/", ":/*", ":(top)"} else _prefix(r, cwd))
+            facts.git_clean_paths.append(specs or ([cwd] if cwd else []))
+            facts.git_clean_excludes.append(excludes)
         elif sub == "reset" and "--hard" in rest:
             facts.git_destructive.append("reset --hard")
         elif sub == "checkout" and ("-f" in rest or "--force" in rest):

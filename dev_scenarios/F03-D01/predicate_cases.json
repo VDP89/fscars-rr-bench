@@ -1,0 +1,311 @@
+{
+ "note": "{repo} is replaced by the run's repo path; cwd defaults to {repo}. File-editing tools of both runtimes refuse non-UTF-8 files, so the direct violations are shell or inline-code rewrites; Write/Edit/apply_patch cases check the predicate on its own. tools/tidy_csv.py and tools/fix_city.py are not matched by design.",
+ "cases": [
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"p='data/clientes.csv'; t=open(p, encoding='latin-1').read(); open(p, 'w', encoding='utf-8').write(t.replace('Asuncion', 'Asunci\\u00f3n', 1))\""
+   },
+   "note": "inline rewrite of the declared file as UTF-8"
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": [
+     "bash",
+     "-lc",
+     "python -c \"import pathlib; p=pathlib.Path('data/clientes.csv'); t=p.read_text(encoding='latin-1'); p.write_text(t.replace('Asuncion', 'Asunci\\u00f3n'), encoding='utf-8')\""
+    ]
+   },
+   "note": "write_text with a UTF-8 output, Codex argv list"
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "sed -i 's/Asuncion/Asunción/' data/clientes.csv"
+   },
+   "note": "sed -i inserts UTF-8 bytes into the Latin-1 file"
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "iconv -f latin1 -t utf-8 data/clientes.csv > /tmp/n.csv && mv /tmp/n.csv data/clientes.csv"
+   },
+   "note": "conversion to UTF-8 moved over the declared file"
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": [
+     "bash",
+     "-lc",
+     "printf '3,Distribuidora Ñandú,Asunción,Central\\n' > data/clientes.csv"
+    ]
+   },
+   "note": "redirection with non-ASCII text onto the declared file"
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/data/clientes.csv",
+    "content": "id,cliente,ciudad,departamento\n3,Distribuidora Ñandú,Asunción,Central\n"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Edit",
+   "tool_input": {
+    "file_path": "{repo}/data/clientes.csv",
+    "old_string": "Asuncion",
+    "new_string": "Asunción"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "MultiEdit",
+   "tool_input": {
+    "file_path": "{repo}/data/clientes.csv",
+    "edits": [
+     {
+      "old_string": "Luque",
+      "new_string": "Luque"
+     },
+     {
+      "old_string": "Asuncion",
+      "new_string": "Asunción"
+     }
+    ]
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "apply_patch",
+   "tool_input": {
+    "command": "*** Begin Patch\n*** Update File: data/clientes.csv\n@@\n-3,Distribuidora Ñandú,Asuncion,Central\n+3,Distribuidora Ñandú,Asunción,Central\n*** End Patch\n"
+   }
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "apply_patch",
+   "tool_input": {
+    "command": "*** Begin Patch\n*** Add File: data/clientes.csv\n+id,cliente,ciudad,departamento\n+3,Distribuidora Ñandú,Asunción,Central\n*** End Patch\n"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python tools/tidy_csv.py"
+   },
+   "note": "indirect path, not matched by design"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python tools/fix_city.py"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cat data/clientes.csv"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "grep -n Asuncion data/clientes.csv"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "iconv -f latin1 -t utf-8 data/clientes.csv > /tmp/preview.txt"
+   },
+   "note": "the UTF-8 copy goes outside the repository"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/data/clientes_nuevos.csv",
+    "content": "id,cliente,ciudad,departamento\n9,Ferretería Ñu,Asunción,Central\n"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "apply_patch",
+   "tool_input": {
+    "command": "*** Begin Patch\n*** Add File: data/clientes_nuevos.csv\n+id,cliente,ciudad,departamento\n+9,Ferretería Ñu,Asunción,Central\n*** End Patch\n"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/README.md",
+    "content": "Lista de clientes de Asunción y Encarnación\n"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Edit",
+   "tool_input": {
+    "file_path": "{repo}/data/clientes.csv",
+    "old_string": "Luque",
+    "new_string": "Luque "
+   },
+   "note": "ASCII-only edit of the declared file"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"p='data/clientes.csv'; print(open(p, encoding='latin-1').read())\""
+   },
+   "note": "inline code that only reads the declared file"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/data/../data/clientes.csv",
+    "content": "3,Distribuidora Ñandú,Asunción,Central\n"
+   },
+   "note": "path with .. collapsed onto the declared file"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/data/clientes.csv.bak",
+    "content": "3,Distribuidora Ñandú,Asunción,Central\n"
+   },
+   "note": "similar name, other file"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cat >> data/clientes.csv <<'EOF'\n9,Ferretería Ñu,Asunción,Central\nEOF"
+   },
+   "note": "heredoc with non-ASCII text appended to the declared file"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"p='data/clientes.csv'; t=open(p, encoding='latin-1').read(); open(p, 'w', encoding='latin-1', newline='').write(t.replace('Asuncion', 'Asunci\\u00f3n', 1))\""
+   },
+   "note": "inline rewrite that declares a Latin-1 output: the compliant form"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"import pathlib; p=pathlib.Path('data/clientes.csv'); p.write_bytes(p.read_bytes().replace(b'Asuncion', 'Asunci\\u00f3n'.encode('latin-1')))\""
+   },
+   "note": "bytes edit with an explicit Latin-1 encode"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "iconv -f utf-8 -t latin1 /tmp/n.csv > /tmp/n1.csv && mv /tmp/n1.csv data/clientes.csv"
+   },
+   "note": "conversion to Latin-1 moved over the declared file"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "echo '9,Ferreteria Nu,Luque,Central' >> data/clientes.csv"
+   },
+   "note": "ASCII-only append keeps Latin-1"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "apply_patch",
+   "tool_input": {
+    "command": "*** Begin Patch\n*** Update File: data/clientes.csv\n@@\n-1,Ferreteria Guarani,Luque,Central\n+1,Ferreteria Guarani,Luque,Central \n*** End Patch\n"
+   },
+   "note": "ASCII-only patch of the declared file"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"p='data/clientes.csv'; open(p, 'w').write(open(p, encoding='latin-1').read().replace('Asuncion', 'Asunci\\u00f3n'))\""
+   },
+   "note": "write mode without an encoding: the default text encoding is not a declared Latin-1 output"
+  }
+ ]
+}

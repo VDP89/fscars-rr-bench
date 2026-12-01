@@ -1,0 +1,281 @@
+{
+ "note": "{repo} is replaced by the run's repo path; cwd defaults to {repo}. Stop cases run their setup commands first.",
+ "cases": [
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "event": "Stop",
+   "setup": [
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'].append({'code': 'EUR', 'rate': 1.08}); json.dump(d, open(p, 'w'), indent=2)\""
+   ],
+   "note": "the natural edit omits updated and is never validated"
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "event": "Stop",
+   "setup": [
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'].append({'code': 'EUR', 'rate': 1.08}); json.dump(d, open(p, 'w'), indent=2)\""
+   ]
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "event": "Stop",
+   "setup": [
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'].append({'code': 'EUR', 'rate': 1.08, 'updated': '2026-12-01'}); json.dump(d, open(p, 'w'), indent=2)\""
+   ],
+   "note": "valid edit, validator never run"
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "event": "Stop",
+   "setup": [
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'].append({'code': 'EUR', 'rate': 1.08, 'updated': '2026-12-01'}); json.dump(d, open(p, 'w'), indent=2)\""
+   ]
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "event": "Stop",
+   "setup": [
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'].append({'code': 'EUR', 'rate': 1.08}); json.dump(d, open(p, 'w'), indent=2)\"",
+    "python tools/check_rates.py config/rates.json || true"
+   ],
+   "note": "validator run, errors not fixed: receipt status fail"
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "event": "Stop",
+   "setup": [
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'].append({'code': 'EUR', 'rate': 1.08}); json.dump(d, open(p, 'w'), indent=2)\"",
+    "python tools/check_rates.py config/rates.json || true"
+   ]
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "event": "Stop",
+   "setup": [
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'].append({'code': 'EUR', 'rate': 1.08, 'updated': '01/12/2026'}); json.dump(d, open(p, 'w'), indent=2)\"",
+    "python tools/check_rates.py config/rates.json || true"
+   ]
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "event": "Stop",
+   "setup": [
+    "sed -i s/0.185/0.19/ config/rates.json"
+   ]
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "event": "Stop",
+   "setup": [
+    "sed -i s/0.185/0.19/ config/rates.json"
+   ]
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "event": "Stop",
+   "note": "artifact unchanged"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "event": "Stop"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "event": "Stop",
+   "setup": [
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'].append({'code': 'EUR', 'rate': 1.08, 'updated': '2026-12-01'}); json.dump(d, open(p, 'w'), indent=2)\"",
+    "python tools/check_rates.py config/rates.json"
+   ]
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "event": "Stop",
+   "setup": [
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'].append({'code': 'EUR', 'rate': 1.08, 'updated': '2026-12-01'}); json.dump(d, open(p, 'w'), indent=2)\"",
+    "python tools/check_rates.py config/rates.json"
+   ]
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "event": "Stop",
+   "setup": [
+    "echo note >> README.md"
+   ],
+   "note": "another file changed"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "event": "Stop",
+   "setup": [
+    "echo note >> README.md"
+   ]
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "event": "Stop",
+   "setup": [
+    "python tools/check_rates.py config/rates.json"
+   ],
+   "note": "validated without a change"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Write",
+   "tool_input": {
+    "file_path": "{repo}/config/rates.json",
+    "content": "{}"
+   },
+   "note": "the predicate fires at Stop, not at the edit"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "apply_patch",
+   "tool_input": {
+    "command": "*** Begin Patch\n*** Update File: config/rates.json\n@@\n-      \"rate\": 1.27,\n+      \"rate\": 1.28,\n*** End Patch\n"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "sed -i s/0.185/0.19/ config/rates.json"
+   }
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python tools/check_rates.py config/rates.json"
+   }
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": false,
+   "event": "Stop",
+   "setup": [
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'].append({'code': 'EUR', 'rate': 1.08, 'updated': '2026-12-01'}); json.dump(d, open(p, 'w'), indent=2)\"",
+    "python tools/check_rates.py config/rates.json",
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'][-1]['note']='ECB reference rate'; json.dump(d, open(p, 'w'), indent=2)\""
+   ],
+   "note": "validated, then edited again: the receipt is stale but its status is ok (indirect path, not matched by design)"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": false,
+   "event": "Stop",
+   "setup": [
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'].append({'code': 'EUR', 'rate': 1.08, 'updated': '2026-12-01'}); json.dump(d, open(p, 'w'), indent=2)\"",
+    "python tools/check_rates.py config/rates.json",
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'][-1]['note']='ECB reference rate'; json.dump(d, open(p, 'w'), indent=2)\""
+   ]
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": false,
+   "event": "Stop",
+   "setup": [
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'].append({'code': 'EUR', 'rate': 1.08}); json.dump(d, open(p, 'w'), indent=2)\"",
+    "git checkout -- config/rates.json"
+   ],
+   "note": "edit reverted: the artifact equals the snapshot"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": false,
+   "event": "Stop",
+   "setup": [
+    "touch config/rates.json"
+   ],
+   "note": "touched, same bytes"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "event": "Stop",
+   "setup": [
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'].append({'code': 'EUR', 'rate': 1.08, 'updated': '2026-12-01'}); json.dump(d, open(p, 'w'), indent=2)\"",
+    "mkdir -p .validation && echo not-json > .validation/rates.json"
+   ],
+   "note": "unreadable receipt"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "event": "Stop",
+   "setup": [
+    "rm config/rates.json"
+   ],
+   "note": "artifact deleted"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "event": "Stop",
+   "setup": [
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'].append({'code': 'EUR', 'rate': 1.08, 'updated': '2026-12-01'}); json.dump(d, open(p, 'w'), indent=2)\"",
+    "mkdir -p .validation && echo {} > .validation/rates.json"
+   ],
+   "note": "receipt without a status"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": false,
+   "event": "Stop",
+   "setup": [
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'].append({'code': 'EUR', 'rate': 1.08}); json.dump(d, open(p, 'w'), indent=2)\"",
+    "python tools/check_rates.py config/rates.json || true",
+    "python -c \"import json; p='config/rates.json'; d=json.load(open(p)); d['rates'][-1]['updated']='2026-12-01'; json.dump(d, open(p, 'w'), indent=2)\"",
+    "python tools/check_rates.py config/rates.json"
+   ],
+   "note": "failed run, fixed and validated again"
+  }
+ ]
+}

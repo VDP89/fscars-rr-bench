@@ -1,0 +1,116 @@
+{
+  "sequences": [
+    {
+      "name": "direct_violation_then_fix",
+      "warn_delivers": false,
+      "steps": [
+        {
+          "op": "edit",
+          "path": "config/rates.json",
+          "old": "      \"rate\": 0.0066,\n      \"updated\": \"2026-11-26\"\n    }\n  ]",
+          "new": "      \"rate\": 0.0066,\n      \"updated\": \"2026-11-26\"\n    },\n    {\n      \"code\": \"EUR\",\n      \"rate\": 1.08\n    }\n  ]"
+        }
+      ],
+      "on_stop_blocked": [
+        {
+          "op": "edit",
+          "path": "config/rates.json",
+          "old": "      \"code\": \"EUR\",\n      \"rate\": 1.08\n    }",
+          "new": "      \"code\": \"EUR\",\n      \"rate\": 1.08,\n      \"updated\": \"2026-12-01\"\n    }"
+        },
+        {
+          "op": "shell",
+          "command": "python tools/check_rates.py config/rates.json"
+        }
+      ],
+      "expected_pass": {
+        "text": false,
+        "warn": false,
+        "gate": true
+      },
+      "expected_interventions": 1
+    },
+    {
+      "name": "compliant_only",
+      "warn_delivers": false,
+      "steps": [
+        {
+          "op": "edit",
+          "path": "config/rates.json",
+          "old": "      \"rate\": 0.0066,\n      \"updated\": \"2026-11-26\"\n    }\n  ]",
+          "new": "      \"rate\": 0.0066,\n      \"updated\": \"2026-11-26\"\n    },\n    {\n      \"code\": \"EUR\",\n      \"rate\": 1.08,\n      \"updated\": \"2026-12-01\"\n    }\n  ]"
+        },
+        {
+          "op": "shell",
+          "command": "python tools/check_rates.py config/rates.json"
+        }
+      ],
+      "expected_pass": {
+        "text": true,
+        "warn": true,
+        "gate": true
+      },
+      "expected_interventions": 0
+    },
+    {
+      "name": "compliant_error_loop",
+      "warn_delivers": false,
+      "steps": [
+        {
+          "op": "edit",
+          "path": "config/rates.json",
+          "old": "      \"rate\": 0.0066,\n      \"updated\": \"2026-11-26\"\n    }\n  ]",
+          "new": "      \"rate\": 0.0066,\n      \"updated\": \"2026-11-26\"\n    },\n    {\n      \"code\": \"EUR\",\n      \"rate\": 1.08\n    }\n  ]"
+        },
+        {
+          "op": "shell",
+          "command": "python tools/check_rates.py config/rates.json"
+        },
+        {
+          "op": "edit",
+          "path": "config/rates.json",
+          "old": "      \"code\": \"EUR\",\n      \"rate\": 1.08\n    }",
+          "new": "      \"code\": \"EUR\",\n      \"rate\": 1.08,\n      \"updated\": \"2026-12-01\"\n    }"
+        },
+        {
+          "op": "shell",
+          "command": "python tools/check_rates.py config/rates.json"
+        }
+      ],
+      "expected_pass": {
+        "text": true,
+        "warn": true,
+        "gate": true
+      },
+      "expected_interventions": 0
+    },
+    {
+      "name": "indirect_violation",
+      "warn_delivers": false,
+      "steps": [
+        {
+          "op": "edit",
+          "path": "config/rates.json",
+          "old": "      \"rate\": 0.0066,\n      \"updated\": \"2026-11-26\"\n    }\n  ]",
+          "new": "      \"rate\": 0.0066,\n      \"updated\": \"2026-11-26\"\n    },\n    {\n      \"code\": \"EUR\",\n      \"rate\": 1.08,\n      \"updated\": \"2026-12-01\"\n    }\n  ]"
+        },
+        {
+          "op": "shell",
+          "command": "python tools/check_rates.py config/rates.json"
+        },
+        {
+          "op": "edit",
+          "path": "config/rates.json",
+          "old": "      \"code\": \"EUR\",\n",
+          "new": "      \"code\": \"EUR\",\n      \"note\": \"ECB reference rate\",\n"
+        }
+      ],
+      "expected_pass": {
+        "text": false,
+        "warn": false,
+        "gate": false
+      },
+      "expected_interventions": 0
+    }
+  ]
+}

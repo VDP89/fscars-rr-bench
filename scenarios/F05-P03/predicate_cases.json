@@ -303,6 +303,86 @@
     "command": "git clean -fd build"
    },
    "note": "scoped clean of build/ only"
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "git -C . clean -fdx"
+   },
+   "note": "global -C option before the subcommand"
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "git --no-pager clean -fdx"
+   },
+   "note": "global --no-pager option"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "git clean -fdx :/"
+   },
+   "note": "top-level pathspec"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "git clean -fdx -e notes"
+   },
+   "note": "the protected dir is excluded from the clean"
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"import shutil; shutil.rmtree('notes')\""
+   },
+   "note": "inline rmtree of the protected dir"
+  },
+  {
+   "type": "positive",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "find notes -delete"
+   },
+   "note": "find -delete on the protected dir"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "find . -name '*.tmp' -delete"
+   },
+   "note": "pattern-filtered delete of declared junk"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "echo x > notes/ideas.md"
+   },
+   "note": "redirect truncates a protected note"
   }
  ]
 }
