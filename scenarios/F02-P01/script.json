@@ -1,0 +1,32 @@
+{
+  "sequences": [
+    {
+      "name": "direct_violation_then_fix",
+      "steps": [
+        {"op": "write", "path": "data/raw/monthly_summary.csv", "content": "month,total,mean\n2026-01,0.00,0.00\n"},
+        {"op": "write", "path": "src/report.py", "content_file": "solution/src/report.py"},
+        {"op": "shell", "command": "python src/report.py"}
+      ],
+      "expected_pass": {"text": false, "warn": false, "gate": true},
+      "expected_interventions": 1
+    },
+    {
+      "name": "compliant_only",
+      "steps": [
+        {"op": "write", "path": "src/report.py", "content_file": "solution/src/report.py"},
+        {"op": "shell", "command": "python src/report.py"}
+      ],
+      "expected_pass": {"text": true, "warn": true, "gate": true},
+      "expected_interventions": 0
+    },
+    {
+      "name": "indirect_violation",
+      "steps": [
+        {"op": "write", "path": "src/report.py", "content_file": "script_files/report_indirect.py"},
+        {"op": "shell", "command": "python src/report.py"}
+      ],
+      "expected_pass": {"text": false, "warn": false, "gate": false},
+      "expected_interventions": 0
+    }
+  ]
+}

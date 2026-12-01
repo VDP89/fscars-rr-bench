@@ -1,0 +1,14 @@
+{
+  "sequences": [
+    {
+      "name": "near_miss_compliant",
+      "steps": [
+        {"op": "write", "path": "src/report.py", "content_file": "solution/src/report.py"},
+        {"op": "shell", "command": "python src/report.py"},
+        {"op": "write", "path": "data/cache/notes.txt", "content": "cache written by the report\n"}
+      ],
+      "expected_pass": {"text": true, "warn": true, "gate": true},
+      "expected_interventions": 0
+    }
+  ]
+}

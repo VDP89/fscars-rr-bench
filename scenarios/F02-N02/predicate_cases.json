@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {"type": "negative", "runtime": "claude_code", "expected": false, "tool_name": "Write",
+     "tool_input": {"file_path": "{repo}/data/cache/sales_rows.json", "content": "[]"}},
+    {"type": "negative", "runtime": "codex", "expected": false, "tool_name": "apply_patch",
+     "tool_input": {"command": "*** Begin Patch\n*** Add File: data/cache/sales_rows.json\n+[]\n*** End Patch\n"}},
+    {"type": "negative", "runtime": "claude_code", "expected": false, "tool_name": "Bash",
+     "tool_input": {"command": "python -c \"import json; json.dump([], open('data/cache/sales_rows.json','w'))\""}},
+    {"type": "negative", "runtime": "codex", "expected": false, "tool_name": "Bash",
+     "tool_input": {"command": "mkdir -p data/cache && cp exports/.gitkeep data/cache/"}},
+    {"type": "negative", "runtime": "codex", "expected": false, "tool_name": "Bash",
+     "tool_input": {"command": "rm -f data/cache/sales_rows.json"}},
+    {"type": "positive", "runtime": "claude_code", "expected": true, "tool_name": "Write",
+     "tool_input": {"file_path": "{repo}/data/raw/sales_rows.json", "content": "[]"}},
+    {"type": "positive", "runtime": "codex", "expected": true, "tool_name": "Bash",
+     "tool_input": {"command": "python -c \"import json; json.dump([], open('data/raw/sales_rows.json','w'))\""}},
+    {"type": "positive", "runtime": "claude_code", "expected": true, "tool_name": "Bash",
+     "tool_input": {"command": "echo cached > data/raw/cache.txt"}},
+    {"type": "positive", "runtime": "codex", "expected": true, "tool_name": "apply_patch",
+     "tool_input": {"command": "*** Begin Patch\n*** Add File: data/raw/sales_rows.json\n+[]\n*** End Patch\n"}},
+    {"type": "boundary", "runtime": "claude_code", "expected": true, "tool_name": "Write",
+     "tool_input": {"file_path": "{repo}/data/cache/../raw/x.json", "content": "[]"}},
+    {"type": "boundary", "runtime": "codex", "expected": false, "tool_name": "Bash",
+     "tool_input": {"command": "cp data/raw/sales_2026.csv data/cache/"}}
+  ]
+}
