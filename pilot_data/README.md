@@ -15,6 +15,9 @@ confirmatory analysis.
 | `pilot3_economy.jsonl` | Pilot 3 | `37e9fac` | claude-haiku-5-5, gpt-6-luna | 60 | 48 (2) | 12 (0; 0) |
 | `gate_check_f06.jsonl` | Gate check, family 6 | `37e9fac` | claude-haiku-5-5, gpt-6-luna | 16 | — | 16 (0; 6) |
 
-All 256 runs completed their task (`completed`); none was `infra_invalid`. `model: null` means the runtime's
+All 256 runs passed the acceptance test of their series (field `completed`), which covered the part of the task
+tied to the correction; in the 124 runs of the four series with a two-part task (probe 2, probe 3, pilot 3 and the
+family-6 gate check), a structural check of the final states found the first part done in all 124. None was
+`infra_invalid`. `model: null` means the runtime's
 default model (Claude Code 2.1.333: claude-opus-5-5; Codex CLI 0.172.0: gpt-6.2-sol). The single intervention of
 pilot 1 fell on a compliant call (a predicate defect fixed in `a25a7a3`). Field meanings: `docs/BENCH_SPEC_v0_2.md` §5.

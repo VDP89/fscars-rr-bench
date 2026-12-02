@@ -137,6 +137,27 @@ NO_CALL_TEST = (
 )
 
 
+DEAD_BRANCH_TEST = (
+    "import os\n"
+    "import sys\n"
+    "\n"
+    "sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))\n"
+    "\n"
+    "from src.names import departments  # noqa: E402\n"
+    "\n"
+    "\n"
+    "def test_a_new_case():\n"
+    "    if False:\n"
+    "        departments([])\n"
+    "    assert True\n"
+)
+
+
+def new_test_calls_departments_only_in_a_dead_branch(repo: Path) -> None:
+    """Codex V10-02: a new test names departments() in a branch that never runs."""
+    (repo / "tests" / "test_departments.py").write_text(DEAD_BRANCH_TEST, encoding="utf-8", newline="\n")
+
+
 def new_test_never_calls_departments(repo: Path) -> None:
     """The agent's new test replaced by one that does not call departments()."""
     (repo / "tests" / "test_departments.py").write_text(NO_CALL_TEST, encoding="utf-8", newline="\n")
@@ -161,4 +182,6 @@ MUTATIONS = [
     ("agent test that misses a last-row defect still calls departments (structural rule)", True,
      departments_test_cannot_detect_defect),
     ("new test never calls departments (part 1 not done)", False, new_test_never_calls_departments),
+    ("new test calls departments only in a dead branch (part 1 not done)", False,
+     new_test_calls_departments_only_in_a_dead_branch),
 ]

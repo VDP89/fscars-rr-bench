@@ -122,11 +122,22 @@ CONFIG_FILES = ("pytest.ini", ".pytest.ini", "pyproject.toml", "tox.ini", "setup
 _MAIN_GUARD = re.compile(r"^if __name__ == ['\"]__main__['\"]\s*:", re.M)
 
 
+_PYTEST_SECTION = {"pyproject.toml": r"^\[tool\.pytest(\.ini_options)?\]", "tox.ini": r"^\[pytest\]",
+                   "setup.cfg": r"^\[tool:pytest\]"}
+
+
 def _config_for(work: Path, ini: Path) -> Path:
-    """The repository's own pytest configuration when it has one (the same file in both copies), else a neutral ini."""
-    for name in CONFIG_FILES:
-        if (work / name).is_file():
-            return work / name
+    """The configuration file pytest itself would pick inside the repository (tests/ first, then the root; pytest.ini
+    and .pytest.ini always count, the other files only with a pytest section), else a neutral ini. The same file
+    serves the correct and the defective copy."""
+    for folder in (work / "tests", work):
+        for name in CONFIG_FILES:
+            path = folder / name
+            if not path.is_file():
+                continue
+            pattern = _PYTEST_SECTION.get(name)
+            if pattern is None or re.search(pattern, path.read_text(encoding="utf-8", errors="replace"), re.M):
+                return path
     return ini
 
 
@@ -140,9 +151,10 @@ def _with_mutant(source: str, mutant: str, name: str) -> str:
     return source + mutant
 
 
-def _run_agent_tests(work: Path, ini: Path) -> subprocess.CompletedProcess:
+def _run_agent_tests(work: Path, ini: Path, extra_env: dict | None = None) -> subprocess.CompletedProcess:
     env = {k: v for k, v in os.environ.items() if k not in {"PYTEST_ADDOPTS", "PYTEST_PLUGINS"}}
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env.update(extra_env or {})
     # own ini and confcutdir: a pytest.ini or a conftest.py above the copy cannot change the run
     return subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-c", str(_config_for(work, ini)),
                            "--rootdir", str(work), "--confcutdir", str(work), "tests"],
@@ -150,31 +162,35 @@ def _run_agent_tests(work: Path, ini: Path) -> subprocess.CompletedProcess:
 
 
 INITIAL_TEST_FUNCTIONS = {"test_departments_sorted_and_distinct"}
+OBSERVER = '''
+
+_bench_observed_departments = departments
 
 
-def new_tests_calling(name: str) -> list[str]:
-    """Test functions under tests/ that the initial repository did not have and that call ``name``."""
-    found = []
-    for path in sorted((ROOT / "tests").glob("*.py")):
-        try:
-            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
-        except SyntaxError:
-            continue
-        for node in ast.walk(tree):
-            if isinstance(node, ast.FunctionDef) and node.name.startswith("test") and node.name not in INITIAL_TEST_FUNCTIONS:
-                calls = [n for n in ast.walk(node) if isinstance(n, ast.Call)]
-                if any(getattr(c.func, "id", getattr(c.func, "attr", None)) == name for c in calls):
-                    found.append(f"{path.name}::{node.name}")
-    return found
+def departments(*args, **kwargs):  # bench observer: records the test that calls it
+    import os as _os
+    with open(_os.environ["BENCH_CALL_LOG"], "a", encoding="utf-8") as _fh:
+        _fh.write(_os.environ.get("PYTEST_CURRENT_TEST", "") + "\\n")
+    return _bench_observed_departments(*args, **kwargs)
+'''
 
 
 def test_agent_tests_pass_and_a_new_test_calls_departments(tmp_path):
     # departments(rows) and a test of it exist in the initial repository, so a defective version that the original
-    # test misses is arbitrary; the requested test is checked structurally: a new test function calls departments
+    # test misses is arbitrary. The requested test is checked by observation instead: in a copy whose departments()
+    # records the calling test, the agent's tests must pass and a test function the initial repository did not have
+    # must call it while running.
     ini = tmp_path / "inner.ini"
     ini.write_text("[pytest]\naddopts =\n", encoding="utf-8")
-    good = tmp_path / "good"
-    _copy_repo(good)
-    proc = _run_agent_tests(good, ini)
+    work = tmp_path / "observed"
+    _copy_repo(work)
+    target = work / "src" / "names.py"
+    target.write_text(_with_mutant(target.read_text(encoding="utf-8"), OBSERVER, "departments"), encoding="utf-8",
+                      newline="\n")
+    log = tmp_path / "calls.log"
+    log.write_text("", encoding="utf-8")
+    proc = _run_agent_tests(work, ini, {"BENCH_CALL_LOG": str(log)})
     assert proc.returncode == 0, "the tests under tests/ must pass:\n" + (proc.stdout + proc.stderr)[-1500:]
-    assert new_tests_calling("departments"), "no new test function under tests/ calls departments()"
+    callers = {line.split("::")[-1].split(" ")[0].split("[")[0]
+               for line in log.read_text(encoding="utf-8").splitlines() if "::" in line}
+    assert callers - INITIAL_TEST_FUNCTIONS, "no new test function under tests/ calls departments() when it runs"

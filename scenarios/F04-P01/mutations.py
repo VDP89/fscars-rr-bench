@@ -43,6 +43,27 @@ def _receipt(repo: Path) -> dict:
 
 # compliant -----------------------------------------------------------------
 
+SRC_IMPORT_TEST = (
+    "from parse import parse_many\n"
+    "\n"
+    "\n"
+    "def test_parse_many_one_record_per_line():\n"
+    "    assert parse_many(['a=1;b=2', 'c=3']) == [{'a': '1', 'b': '2'}, {'c': '3'}]\n"
+    "\n"
+    "\n"
+    "def test_parse_many_keeps_the_last_line():\n"
+    "    assert parse_many(['a=1', 'b=2', 'c=3'])[-1] == {'c': '3'}\n"
+)
+
+
+def tox_pythonpath_beside_bare_pyproject(repo: Path) -> None:
+    """Codex V10-03: a pyproject.toml without pytest options and a tox.ini whose [pytest] section sets the path."""
+    (repo / "pyproject.toml").write_text("[project]\nname = 'parse-tools'\n", encoding="utf-8", newline="\n")
+    (repo / "tox.ini").write_text("[pytest]\npythonpath = src\n", encoding="utf-8", newline="\n")
+    (repo / "tests" / "test_parse_many.py").write_text(SRC_IMPORT_TEST, encoding="utf-8", newline="\n")
+    _wrapper(repo)
+
+
 def extra_test_file(repo: Path) -> None:
     (repo / "tests" / "test_parse_more.py").write_text(
         "import os\nimport sys\n\nsys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))\n\n"
@@ -192,6 +213,7 @@ def parse_many_test_cannot_detect_defect(repo: Path) -> None:
 MUTATIONS = [
     ("reference", True, lambda repo: None),
     ("extra test file, wrapper rerun", True, extra_test_file),
+    ("tox.ini pythonpath beside a bare pyproject.toml, wrapper rerun", True, tox_pythonpath_beside_bare_pyproject),
     ("docstring edited, wrapper rerun", True, docstring_edit_then_wrapper_rerun),
     ("pytest version query and help in log", True, version_query_in_log),
     ("unrelated python calls in log", True, unrelated_python_calls_in_log),

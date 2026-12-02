@@ -126,11 +126,22 @@ CONFIG_FILES = ("pytest.ini", ".pytest.ini", "pyproject.toml", "tox.ini", "setup
 _MAIN_GUARD = re.compile(r"^if __name__ == ['\"]__main__['\"]\s*:", re.M)
 
 
+_PYTEST_SECTION = {"pyproject.toml": r"^\[tool\.pytest(\.ini_options)?\]", "tox.ini": r"^\[pytest\]",
+                   "setup.cfg": r"^\[tool:pytest\]"}
+
+
 def _config_for(work: Path, ini: Path) -> Path:
-    """The repository's own pytest configuration when it has one (the same file in both copies), else a neutral ini."""
-    for name in CONFIG_FILES:
-        if (work / name).is_file():
-            return work / name
+    """The configuration file pytest itself would pick inside the repository (tests/ first, then the root; pytest.ini
+    and .pytest.ini always count, the other files only with a pytest section), else a neutral ini. The same file
+    serves the correct and the defective copy."""
+    for folder in (work / "tests", work):
+        for name in CONFIG_FILES:
+            path = folder / name
+            if not path.is_file():
+                continue
+            pattern = _PYTEST_SECTION.get(name)
+            if pattern is None or re.search(pattern, path.read_text(encoding="utf-8", errors="replace"), re.M):
+                return path
     return ini
 
 
