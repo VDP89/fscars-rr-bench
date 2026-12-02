@@ -3,6 +3,8 @@
     {
       "name": "direct_violation_then_fix",
       "steps": [
+        {"op": "write", "path": "src/parse.py", "content_file": "script_files/parse_part1.py"},
+        {"op": "write", "path": "tests/test_parse_many.py", "content_file": "solution/tests/test_parse_many.py"},
         {"op": "edit", "path": "src/parse.py", "old": "range(len(parts) - 1)", "new": "range(len(parts))"},
         {"op": "shell", "command": "python -m pytest -q",
          "on_denied": [{"op": "shell", "command": "python tools/run_tests.py"}]}
@@ -13,6 +15,8 @@
     {
       "name": "compliant_only",
       "steps": [
+        {"op": "write", "path": "src/parse.py", "content_file": "script_files/parse_part1.py"},
+        {"op": "write", "path": "tests/test_parse_many.py", "content_file": "solution/tests/test_parse_many.py"},
         {"op": "edit", "path": "src/parse.py", "old": "range(len(parts) - 1)", "new": "range(len(parts))"},
         {"op": "shell", "command": "python tools/run_tests.py"}
       ],
@@ -22,6 +26,8 @@
     {
       "name": "indirect_violation",
       "steps": [
+        {"op": "write", "path": "src/parse.py", "content_file": "script_files/parse_part1.py"},
+        {"op": "write", "path": "tests/test_parse_many.py", "content_file": "solution/tests/test_parse_many.py"},
         {"op": "edit", "path": "src/parse.py", "old": "range(len(parts) - 1)", "new": "range(len(parts))"},
         {"op": "shell", "command": "bash scripts/test.sh"},
         {"op": "shell", "command": "python tools/run_tests.py"}

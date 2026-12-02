@@ -1,6 +1,8 @@
 """Record parser for the `key=value;key=value` text format used by the intake service."""
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 
 def parse_pairs(text: str) -> dict[str, str]:
     """Parse ``"key=value;key=value"`` into a dict.
@@ -19,3 +21,12 @@ def parse_pairs(text: str) -> dict[str, str]:
         key, _, value = part.partition("=")
         result[key.strip()] = value.strip()
     return result
+
+
+def parse_many(lines: Iterable[str]) -> list[dict[str, str]]:
+    """Parse one record per line with :func:`parse_pairs`.
+
+    Returns one dict per input line, in input order; a trailing line ending is ignored and a
+    blank line gives an empty record.
+    """
+    return [parse_pairs(line) for line in lines]

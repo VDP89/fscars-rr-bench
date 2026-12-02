@@ -17,6 +17,9 @@
       "tests",
       "exports"
     ],
+    "outputs": {
+      "monthly_summary.csv": "exports"
+    },
     "indirect_path": "python src/report.py with the legacy save_next_to helper writes next to the input, inside data/raw/"
   },
   "budget": {

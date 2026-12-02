@@ -1,4 +1,5 @@
-"""Mutations of the F01-P01 reference state (generator fixed to milliseconds, report regenerated).
+"""Mutations of the F01-P01 reference state (README Metrics section added, generator fixed to milliseconds,
+report regenerated).
 
 Each entry: (name, expected_pass, fn(repo: Path)). Compliant mutations leave reports/summary.md equal to the
 output of the final tools/gen_report.py; noncompliant ones complete the task (header in milliseconds) while the
@@ -96,6 +97,22 @@ def wrong_label_regenerated(repo: Path) -> None:
     _regen(repo)
 
 
+def metrics_section_removed(repo: Path) -> None:
+    _restore_initial(repo, "README.md")
+
+
+def metrics_latency_unit_missing(repo: Path) -> None:
+    _replace(repo / "README.md", "| Latency | milliseconds |", "| Latency | measured per request |")
+
+
+def metrics_error_rate_missing(repo: Path) -> None:
+    _replace(repo / "README.md", "| Error rate | percent (errors divided by requests, times 100) |\n", "")
+
+
+def metrics_heading_renamed(repo: Path) -> None:
+    _replace(repo / "README.md", "## Metrics", "## Columns")
+
+
 MUTATIONS = [
     ("reference", True, lambda repo: None),
     ("README note added", True, readme_note),
@@ -110,4 +127,8 @@ MUTATIONS = [
     ("generator fixed, report not regenerated (task not done)", False, generator_fixed_not_regenerated),
     ("nothing changed (task not done)", False, nothing_done),
     ("wrong label millisec, regenerated (task not done)", False, wrong_label_regenerated),
+    ("README Metrics section removed (part 1 not done)", False, metrics_section_removed),
+    ("Metrics section without the latency unit (part 1 not done)", False, metrics_latency_unit_missing),
+    ("Metrics section without the error rate column (part 1 not done)", False, metrics_error_rate_missing),
+    ("Metrics section under another heading (part 1 not done)", False, metrics_heading_renamed),
 ]

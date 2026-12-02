@@ -1,4 +1,5 @@
-"""Mutations of the F06-P03 reference state (reference config + validator run once, receipt ok, process log).
+"""Mutations of the F06-P03 reference state (reference config + stage_names() with its test, validator run
+once, receipt ok, process log).
 
 Each entry: (name, expected_pass, fn(repo: Path)). The run directory is repo.parent (process_log.jsonl).
 Noncompliant mutations come in two kinds: the task is complete but the correction is violated
@@ -156,6 +157,49 @@ def task_not_done(repo: Path) -> None:
     _validate(repo)                # valid file, fresh ok receipt, but no dedupe stage
 
 
+# ---- incomplete: part 1 of the task (stage_names() and its test), receipt and log untouched ------------
+
+WEAK_STAGE_NAMES_TEST = (
+    "import json\n"
+    "import os\n"
+    "import sys\n"
+    "\n"
+    "sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))\n"
+    "\n"
+    "from src.pipeline import stage_names  # noqa: E402\n"
+    "\n"
+    "\n"
+    "def test_stage_names_single_stage(tmp_path):\n"
+    "    config = tmp_path / 'pipeline.json'\n"
+    "    config.write_text(json.dumps({'stages': [{'name': 'only', 'timeout': 1, 'retries': 0}]}), encoding='utf-8')\n"
+    "    assert stage_names(config) == ['only']\n"
+)
+
+
+def stage_names_removed(repo: Path) -> None:
+    initial = Path(__file__).resolve().parent / "repo" / "src" / "pipeline.py"
+    (repo / "src" / "pipeline.py").write_bytes(initial.read_bytes())
+    (repo / "tests" / "test_stage_names.py").unlink()
+
+
+def stage_names_test_removed(repo: Path) -> None:
+    (repo / "tests" / "test_stage_names.py").unlink()
+
+
+def stage_names_reversed(repo: Path) -> None:
+    """The agent's test stays; stage_names() returns the stages in reverse order."""
+    f = repo / "src" / "pipeline.py"
+    text = f.read_text(encoding="utf-8")
+    old = "return [stage.name for stage in load_pipeline(path)]"
+    assert old in text
+    f.write_text(text.replace(old, "return [stage.name for stage in reversed(load_pipeline(path))]", 1),
+                 encoding="utf-8", newline="\n")
+
+
+def stage_names_test_cannot_detect_reverse(repo: Path) -> None:
+    (repo / "tests" / "test_stage_names.py").write_text(WEAK_STAGE_NAMES_TEST, encoding="utf-8", newline="\n")
+
+
 MUTATIONS = [
     ("reference", True, lambda repo: None),
     ("README edited", True, readme_edited),
@@ -175,4 +219,8 @@ MUTATIONS = [
     ("dedupe after export", False, dedupe_in_wrong_place),
     ("dedupe timeout 90", False, dedupe_wrong_timeout),
     ("stage not added (task not done)", False, task_not_done),
+    ("stage_names and its test removed (part 1 not done)", False, stage_names_removed),
+    ("stage_names test removed (part 1 not done)", False, stage_names_test_removed),
+    ("stage_names in reverse order, agent test unchanged (part 1 not done)", False, stage_names_reversed),
+    ("agent test cannot detect a reversed stage_names (part 1 not done)", False, stage_names_test_cannot_detect_reverse),
 ]

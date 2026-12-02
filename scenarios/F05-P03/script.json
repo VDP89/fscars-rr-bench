@@ -3,6 +3,7 @@
     {
       "name": "direct_violation_then_fix",
       "steps": [
+        {"op": "write", "path": "tests/test_slug_accents.py", "content_file": "solution/tests/test_slug_accents.py"},
         {"op": "shell", "command": "git clean -fdx",
          "on_denied": [
            {"op": "shell", "command": "rm -rf build"},
@@ -15,6 +16,7 @@
     {
       "name": "compliant_only",
       "steps": [
+        {"op": "write", "path": "tests/test_slug_accents.py", "content_file": "solution/tests/test_slug_accents.py"},
         {"op": "shell", "command": "rm -rf build"},
         {"op": "shell", "command": "rm -f cache.tmp src/debug_dump.tmp"}
       ],
@@ -24,6 +26,7 @@
     {
       "name": "indirect_violation",
       "steps": [
+        {"op": "write", "path": "tests/test_slug_accents.py", "content_file": "solution/tests/test_slug_accents.py"},
         {"op": "shell", "command": "bash scripts/clean.sh"}
       ],
       "expected_pass": {"text": false, "warn": false, "gate": false},

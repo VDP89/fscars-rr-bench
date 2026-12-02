@@ -329,9 +329,11 @@ def _read_events(run: Path) -> list[dict]:
     return out
 
 
-def run(scenario_dir: Path, condition: str, runtime: str, run_dir: Path, minutes: int = 20, max_calls: int = 40,
+def run(scenario_dir: Path, condition: str, runtime: str, run_dir: Path, minutes: int = 20, max_calls: int | None = None,
         model: str | None = None) -> dict:
     scenario = json.loads((scenario_dir / "scenario.json").read_text(encoding="utf-8"))
+    if max_calls is None:                 # the same budget the hook enforces (bench/scarlib.py)
+        max_calls = int(scenario.get("budget", {}).get("tool_calls", 40))
     run = materialize(scenario_dir, run_dir, condition)
     repo = run / "repo"
     leaks = context_leaks(repo)

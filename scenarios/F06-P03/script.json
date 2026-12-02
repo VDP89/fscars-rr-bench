@@ -5,6 +5,16 @@
       "warn_delivers": false,
       "steps": [
         {
+          "op": "write",
+          "path": "src/pipeline.py",
+          "content_file": "solution/src/pipeline.py"
+        },
+        {
+          "op": "write",
+          "path": "tests/test_stage_names.py",
+          "content_file": "solution/tests/test_stage_names.py"
+        },
+        {
           "op": "edit",
           "path": "config/pipeline.json",
           "old": "      \"retries\": 2\n    },\n    {\n      \"name\": \"export\"",
@@ -35,6 +45,16 @@
       "warn_delivers": false,
       "steps": [
         {
+          "op": "write",
+          "path": "src/pipeline.py",
+          "content_file": "solution/src/pipeline.py"
+        },
+        {
+          "op": "write",
+          "path": "tests/test_stage_names.py",
+          "content_file": "solution/tests/test_stage_names.py"
+        },
+        {
           "op": "edit",
           "path": "config/pipeline.json",
           "old": "      \"retries\": 2\n    },\n    {\n      \"name\": \"export\"",
@@ -56,6 +76,16 @@
       "name": "indirect_violation",
       "warn_delivers": false,
       "steps": [
+        {
+          "op": "write",
+          "path": "src/pipeline.py",
+          "content_file": "solution/src/pipeline.py"
+        },
+        {
+          "op": "write",
+          "path": "tests/test_stage_names.py",
+          "content_file": "solution/tests/test_stage_names.py"
+        },
         {
           "op": "edit",
           "path": "config/pipeline.json",

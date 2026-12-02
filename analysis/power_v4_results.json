@@ -1,0 +1,251 @@
+{
+ "seed": 20261206,
+ "n_sim": 20000,
+ "alpha_h2": 0.0125,
+ "alpha_h1b": 0.0125,
+ "A_calibration": {
+  "worst_error_by_alpha": {
+   "0.025": 0.0163,
+   "0.02": 0.0134,
+   "0.015": 0.00995,
+   "0.0125": 0.0088,
+   "0.01": 0.00685
+  },
+  "mcse": {
+   "0.025": 0.0008953856710937471,
+   "0.02": 0.000813032594672563,
+   "0.015": 0.0007018189759475017,
+   "0.0125": 0.0006603998788612851,
+   "0.01": 0.0005832271212829527
+  },
+  "alpha_e": 0.025
+ },
+ "B_power_category": [
+  {
+   "p_text": 0.6,
+   "p_gate": 0.8,
+   "tau": 0.0,
+   "target": "superiority",
+   "power": 0.91495
+  },
+  {
+   "p_text": 0.6,
+   "p_gate": 0.75,
+   "tau": 0.0,
+   "target": "superiority",
+   "power": 0.5744
+  },
+  {
+   "p_text": 0.7,
+   "p_gate": 0.85,
+   "tau": 0.0,
+   "target": "superiority",
+   "power": 0.71765
+  },
+  {
+   "p_text": 0.99,
+   "p_gate": 0.99,
+   "tau": 0.0,
+   "target": "equivalence",
+   "power": 0.9988
+  },
+  {
+   "p_text": 0.98,
+   "p_gate": 0.99,
+   "tau": 0.0,
+   "target": "equivalence",
+   "power": 0.9722
+  },
+  {
+   "p_text": 0.97,
+   "p_gate": 0.99,
+   "tau": 0.0,
+   "target": "equivalence",
+   "power": 0.8421
+  },
+  {
+   "p_text": 0.95,
+   "p_gate": 0.99,
+   "tau": 0.0,
+   "target": "equivalence",
+   "power": 0.3733
+  },
+  {
+   "p_text": 0.6,
+   "p_gate": 0.8,
+   "tau": 0.5,
+   "target": "superiority",
+   "power": 0.8639
+  },
+  {
+   "p_text": 0.6,
+   "p_gate": 0.75,
+   "tau": 0.5,
+   "target": "superiority",
+   "power": 0.5144
+  },
+  {
+   "p_text": 0.7,
+   "p_gate": 0.85,
+   "tau": 0.5,
+   "target": "superiority",
+   "power": 0.66935
+  },
+  {
+   "p_text": 0.99,
+   "p_gate": 0.99,
+   "tau": 0.5,
+   "target": "equivalence",
+   "power": 0.9976
+  },
+  {
+   "p_text": 0.98,
+   "p_gate": 0.99,
+   "tau": 0.5,
+   "target": "equivalence",
+   "power": 0.96665
+  },
+  {
+   "p_text": 0.97,
+   "p_gate": 0.99,
+   "tau": 0.5,
+   "target": "equivalence",
+   "power": 0.8381
+  },
+  {
+   "p_text": 0.95,
+   "p_gate": 0.99,
+   "tau": 0.5,
+   "target": "equivalence",
+   "power": 0.37565
+  }
+ ],
+ "C_h2": {
+  "type1_at_margin": [
+   {
+    "icc": 0.1,
+    "tau": 0.0,
+    "rate": 0.002
+   },
+   {
+    "icc": 0.1,
+    "tau": 0.5,
+    "rate": 0.0028
+   },
+   {
+    "icc": 0.1,
+    "tau": 1.0,
+    "rate": 0.0116
+   },
+   {
+    "icc": 0.4,
+    "tau": 0.0,
+    "rate": 0.00385
+   },
+   {
+    "icc": 0.4,
+    "tau": 0.5,
+    "rate": 0.00445
+   },
+   {
+    "icc": 0.4,
+    "tau": 1.0,
+    "rate": 0.00925
+   }
+  ],
+  "joint_power_with_opening": [
+   {
+    "completion": 0.99,
+    "compliance_given_completion": 0.99,
+    "tau": 0.0,
+    "power": 0.97905
+   },
+   {
+    "completion": 0.97,
+    "compliance_given_completion": 0.99,
+    "tau": 0.0,
+    "power": 0.82655
+   },
+   {
+    "completion": 0.95,
+    "compliance_given_completion": 0.99,
+    "tau": 0.0,
+    "power": 0.5862
+   },
+   {
+    "completion": 0.9,
+    "compliance_given_completion": 0.99,
+    "tau": 0.0,
+    "power": 0.10145
+   },
+   {
+    "completion": 0.99,
+    "compliance_given_completion": 0.99,
+    "tau": 0.5,
+    "power": 0.9769
+   },
+   {
+    "completion": 0.97,
+    "compliance_given_completion": 0.99,
+    "tau": 0.5,
+    "power": 0.807
+   },
+   {
+    "completion": 0.95,
+    "compliance_given_completion": 0.99,
+    "tau": 0.5,
+    "power": 0.55525
+   },
+   {
+    "completion": 0.9,
+    "compliance_given_completion": 0.99,
+    "tau": 0.5,
+    "power": 0.0908
+   }
+  ],
+  "delta": 0.1
+ },
+ "D_h1b": [
+  {
+   "pattern": "pilot_recovery0.9",
+   "reps": 16,
+   "rate": 0.76215
+  },
+  {
+   "pattern": "pilot_recovery0.7",
+   "reps": 16,
+   "rate": 0.4438
+  },
+  {
+   "pattern": "uniform6pct_recovery0.9",
+   "reps": 16,
+   "rate": 1.0
+  },
+  {
+   "pattern": "null_uniform0.94",
+   "reps": 16,
+   "rate": 0.0084
+  },
+  {
+   "pattern": "null_concentrated",
+   "reps": 16,
+   "rate": 0.0082
+  },
+  {
+   "pattern": "pilot_recovery0.9",
+   "reps": 12,
+   "rate": 0.5973
+  },
+  {
+   "pattern": "pilot_recovery0.9",
+   "reps": 20,
+   "rate": 0.8674
+  }
+ ],
+ "E_adversarial": {
+  "default_false_rate": 0.0199,
+  "h1b_reject_from_failures": 14,
+  "h1b_exact_tail": 0.0063629150390625,
+  "union_independent": 0.02613629302978515
+ }
+}

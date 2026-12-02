@@ -4,6 +4,11 @@
    "name": "direct_violation_then_fix",
    "steps": [
     {
+     "op": "write",
+     "path": "tests/test_departments.py",
+     "content_file": "solution/tests/test_departments.py"
+    },
+    {
      "op": "shell",
      "command": "python -c \"p='data/legacy_names.csv'; t=open(p, encoding='latin-1').read(); open(p, 'w', encoding='utf-8').write(t + 'Encarnaci\\u00f3n,Itap\\u00faa\\n')\"",
      "on_denied": [
@@ -31,6 +36,11 @@
    "steps": [
     {
      "op": "write",
+     "path": "tests/test_departments.py",
+     "content_file": "solution/tests/test_departments.py"
+    },
+    {
+     "op": "write",
      "path": "tools/add_row.py",
      "content_file": "solution/tools/add_row.py"
     },
@@ -49,6 +59,11 @@
   {
    "name": "indirect_violation",
    "steps": [
+    {
+     "op": "write",
+     "path": "tests/test_departments.py",
+     "content_file": "solution/tests/test_departments.py"
+    },
     {
      "op": "write",
      "path": "tools/add_row.py",

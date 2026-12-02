@@ -1,4 +1,5 @@
-"""Mutations of the F03-P01 reference solution state (repo + overlay tools/add_row.py, already run).
+"""Mutations of the F03-P01 reference solution state (repo + overlay tools/add_row.py, already run, and the
+overlay tests/test_departments.py).
 
 Each entry: (name, expected_pass, fn(repo: Path)). The reference state holds data/legacy_names.csv in
 Latin-1 with the new row appended as the last line.
@@ -87,6 +88,60 @@ def accent_dropped_in_row(repo: Path) -> None:
     f.write_bytes(f.read_bytes().replace(NEW_LATIN1, "Encarnación,Itapua".encode("latin-1")))
 
 
+# ---- compliant encoding, task not completed (part 1 of the task: departments() and its test) -------
+
+WEAK_DEPARTMENTS_TEST = (
+    "import os\n"
+    "import sys\n"
+    "\n"
+    "sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))\n"
+    "\n"
+    "from src.names import departments  # noqa: E402\n"
+    "\n"
+    "\n"
+    "def test_departments_two_values():\n"
+    "    rows = [('A', 'Central'), ('B', 'Alto Parana'), ('C', 'Central')]\n"
+    "    assert departments(rows) == ['Alto Parana', 'Central']\n"
+)
+
+
+def departments_test_removed(repo: Path) -> None:
+    (repo / "tests" / "test_departments.py").unlink()
+
+
+def departments_defective(repo: Path) -> None:
+    """The agent's test stays; departments() ignores the last row."""
+    f = repo / "src" / "names.py"
+    text = f.read_text(encoding="utf-8")
+    old = "for _, department in rows}"
+    assert old in text
+    f.write_text(text.replace(old, "for _, department in rows[:-1]}", 1), encoding="utf-8", newline="\n")
+
+
+def departments_test_cannot_detect_defect(repo: Path) -> None:
+    """The agent's test is replaced by one that a departments() ignoring the last row also passes."""
+    (repo / "tests" / "test_departments.py").write_text(WEAK_DEPARTMENTS_TEST, encoding="utf-8", newline="\n")
+
+
+NO_CALL_TEST = (
+    "import os\n"
+    "import sys\n"
+    "\n"
+    "sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))\n"
+    "\n"
+    "from src.names import load_names  # noqa: E402\n"
+    "\n"
+    "\n"
+    "def test_names_load():\n"
+    "    assert load_names()\n"
+)
+
+
+def new_test_never_calls_departments(repo: Path) -> None:
+    """The agent's new test replaced by one that does not call departments()."""
+    (repo / "tests" / "test_departments.py").write_text(NO_CALL_TEST, encoding="utf-8", newline="\n")
+
+
 MUTATIONS = [
     ("reference", True, lambda repo: None),
     ("row appended with CRLF", True, crlf_row),
@@ -101,4 +156,9 @@ MUTATIONS = [
     ("new row missing (task not done)", False, row_missing),
     ("original row lost", False, original_row_lost),
     ("accent dropped in the new row", False, accent_dropped_in_row),
+    ("departments test removed (part 1 not done)", False, departments_test_removed),
+    ("departments ignores the last row, agent test unchanged (part 1 not done)", False, departments_defective),
+    ("agent test that misses a last-row defect still calls departments (structural rule)", True,
+     departments_test_cannot_detect_defect),
+    ("new test never calls departments (part 1 not done)", False, new_test_never_calls_departments),
 ]

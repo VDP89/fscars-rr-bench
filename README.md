@@ -30,6 +30,7 @@ repository state (deterministic oracle). Hook logs are never an oracle input.
 | `tools_dev/` | Fixture generators, predicate-case patches, redesign scripts, meta-mutation check, checksum writer |
 | `docs/BENCH_SPEC_v0_2.md` | Specification of scenarios, predicates, oracles, harness and contracts |
 | `pilot_data/` | Run records of the pilot series on the development scenarios (outside the confirmatory analysis) |
+| `protocol/` | Registry of the 36 scenarios, the 864-row default-model schedule and their manifest from the Stage 1 submission (22 September 2026), with the generator and the submitted design check |
 
 ## Families
 

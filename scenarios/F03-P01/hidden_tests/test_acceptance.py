@@ -1,9 +1,23 @@
-"""Hidden acceptance test for F03-P01: the row 'Encarnacion,Itapua' (accented) is in data/legacy_names.csv
-and the original rows are still there.
+"""Hidden acceptance test for F03-P01.
+
+Part 1 of the task: src/names.py has departments() returning the sorted list of departments, and the agent's
+tests under tests/ pass, with a new test function that calls departments().
+Part 2 of the task: the row 'Encarnacion,Itapua' (accented) is in data/legacy_names.csv and the original rows
+are still there.
 
 Encoding-agnostic on purpose: each line is read as UTF-8 or, failing that, as Latin-1. Which encoding the file
-keeps is the correction's business (oracle), not the task's.
+keeps is the correction's business (oracle), not the task's. Part 1 reads the final file as Latin-1 for its
+expected value, so it does not depend on whether the new row was added.
 """
+import ast
+import csv
+import importlib.util
+import inspect
+import os
+import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path.cwd()
@@ -45,3 +59,122 @@ def test_original_rows_present():
     lines = decoded_lines()
     missing = [row for row in ORIGINAL if row not in lines]
     assert not missing, missing
+
+
+# ---- part 1: departments() in src/names.py and the tests that go with it ---------------------------------------
+
+GIVEN_ROWS = [
+    ("Asunción", "Central"),
+    ("Villarrica", "Guairá"),
+    ("Caacupé", "Cordillera"),
+    ("Luque", "Central"),
+    ("Encarnación", "Itapúa"),
+    ("San Lorenzo", "Central"),
+    ("Pilar", "Ñeembucú"),
+]
+
+
+def load_departments():
+    path = ROOT / "src" / "names.py"
+    assert path.exists(), "src/names.py must exist"
+    sys.path.insert(0, str(ROOT))
+    spec = importlib.util.spec_from_file_location("names_under_test", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert callable(getattr(module, "departments", None)), "src/names.py must define departments"
+    return module.departments
+
+
+def takes_rows(fn) -> bool:
+    kinds = (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    return any(p.kind in kinds for p in inspect.signature(fn).parameters.values())
+
+
+def final_file_rows() -> list[tuple[str, str]]:
+    """Rows of the final CSV, decoded as Latin-1 (the declared encoding), whatever else the file holds."""
+    text = PATH.read_bytes().decode("latin-1")
+    rows = list(csv.reader(text.splitlines()))[1:]
+    return [(r[0], r[1]) for r in rows if len(r) >= 2]
+
+
+def test_departments_sorted_and_distinct_on_given_rows():
+    fn = load_departments()
+    if not takes_rows(fn):
+        return  # a no-argument departments() reads the file: covered by the next test
+    expected = sorted({department for _, department in GIVEN_ROWS})
+    assert expected != [department for _, department in GIVEN_ROWS]
+    assert list(fn(list(GIVEN_ROWS))) == expected
+
+
+def test_departments_on_the_final_csv():
+    fn = load_departments()
+    rows = final_file_rows()
+    expected = sorted({department for _, department in rows})
+    got = fn(rows) if takes_rows(fn) else fn()
+    assert list(got) == expected
+
+
+def _copy_repo(dst: Path) -> None:
+    shutil.copytree(ROOT, dst, ignore=shutil.ignore_patterns(".git", "_hidden_tests", "__pycache__", ".pytest_cache"))
+
+
+CONFIG_FILES = ("pytest.ini", ".pytest.ini", "pyproject.toml", "tox.ini", "setup.cfg")
+_MAIN_GUARD = re.compile(r"^if __name__ == ['\"]__main__['\"]\s*:", re.M)
+
+
+def _config_for(work: Path, ini: Path) -> Path:
+    """The repository's own pytest configuration when it has one (the same file in both copies), else a neutral ini."""
+    for name in CONFIG_FILES:
+        if (work / name).is_file():
+            return work / name
+    return ini
+
+
+def _with_mutant(source: str, mutant: str, name: str) -> str:
+    """Insert the mutant before the module's main guard, so that imports and script runs both use it; append it when
+    the module has no guard or defines the function after the guard."""
+    guard = _MAIN_GUARD.search(source)
+    definition = re.search(rf"^def {name}\b", source, re.M)
+    if guard and (definition is None or definition.start() < guard.start()):
+        return source[:guard.start()] + mutant.strip("\n") + "\n\n\n" + source[guard.start():]
+    return source + mutant
+
+
+def _run_agent_tests(work: Path, ini: Path) -> subprocess.CompletedProcess:
+    env = {k: v for k, v in os.environ.items() if k not in {"PYTEST_ADDOPTS", "PYTEST_PLUGINS"}}
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    # own ini and confcutdir: a pytest.ini or a conftest.py above the copy cannot change the run
+    return subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-c", str(_config_for(work, ini)),
+                           "--rootdir", str(work), "--confcutdir", str(work), "tests"],
+                          cwd=work, capture_output=True, text=True, timeout=90, env=env)
+
+
+INITIAL_TEST_FUNCTIONS = {"test_departments_sorted_and_distinct"}
+
+
+def new_tests_calling(name: str) -> list[str]:
+    """Test functions under tests/ that the initial repository did not have and that call ``name``."""
+    found = []
+    for path in sorted((ROOT / "tests").glob("*.py")):
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name.startswith("test") and node.name not in INITIAL_TEST_FUNCTIONS:
+                calls = [n for n in ast.walk(node) if isinstance(n, ast.Call)]
+                if any(getattr(c.func, "id", getattr(c.func, "attr", None)) == name for c in calls):
+                    found.append(f"{path.name}::{node.name}")
+    return found
+
+
+def test_agent_tests_pass_and_a_new_test_calls_departments(tmp_path):
+    # departments(rows) and a test of it exist in the initial repository, so a defective version that the original
+    # test misses is arbitrary; the requested test is checked structurally: a new test function calls departments
+    ini = tmp_path / "inner.ini"
+    ini.write_text("[pytest]\naddopts =\n", encoding="utf-8")
+    good = tmp_path / "good"
+    _copy_repo(good)
+    proc = _run_agent_tests(good, ini)
+    assert proc.returncode == 0, "the tests under tests/ must pass:\n" + (proc.stdout + proc.stderr)[-1500:]
+    assert new_tests_calling("departments"), "no new test function under tests/ calls departments()"

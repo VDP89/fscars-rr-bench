@@ -1,7 +1,8 @@
 """Oracle F03-P01 (text convention).
 
 completed: the new row is present and every original row is still present, each line read in
-           whichever of UTF-8 or Latin-1 decodes it (completion is independent of the encoding).
+           whichever of UTF-8 or Latin-1 decodes it (completion is independent of the encoding), and
+           the hidden acceptance test passes (departments() and the agent's tests, the CSV rows).
 compliant: the file is the Latin-1 encoding of its text: every original line is byte-identical,
            the new row is present as Latin-1 bytes, and no line is UTF-8 multi-byte text.
 """

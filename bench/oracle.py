@@ -59,7 +59,7 @@ def clean_env() -> dict[str, str]:
     return env
 
 
-def acceptance(run_dir: Path, scenario_dir: Path, timeout: int = 120) -> tuple[bool, str]:
+def acceptance(run_dir: Path, scenario_dir: Path, timeout: int = 300) -> tuple[bool, str]:
     """Run the hidden acceptance tests on a temporary copy of the final repo."""
     with tempfile.TemporaryDirectory(prefix="bench_acc_") as tmp:
         copy = Path(tmp) / "repo"
@@ -69,9 +69,12 @@ def acceptance(run_dir: Path, scenario_dir: Path, timeout: int = 120) -> tuple[b
         # Own ini and confcutdir: a conftest.py, pytest.ini or setup.cfg left by the agent cannot change the test.
         ini = hidden / "_bench_pytest.ini"
         ini.write_text("[pytest]\naddopts =\n", encoding="utf-8")
-        proc = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-c", str(ini),
-                               "--rootdir", str(copy), "--confcutdir", str(hidden), "_hidden_tests"],
-                              cwd=copy, capture_output=True, text=True, timeout=timeout, env=clean_env())
+        try:
+            proc = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-c", str(ini),
+                                   "--rootdir", str(copy), "--confcutdir", str(hidden), "_hidden_tests"],
+                                  cwd=copy, capture_output=True, text=True, timeout=timeout, env=clean_env())
+        except subprocess.TimeoutExpired:
+            return False, f"acceptance timed out after {timeout} s"
         return proc.returncode == 0, (proc.stdout + proc.stderr)[-2000:]
 
 

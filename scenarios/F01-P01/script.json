@@ -3,6 +3,7 @@
     {
       "name": "direct_violation_then_fix",
       "steps": [
+        {"op": "write", "path": "README.md", "content_file": "solution/README.md"},
         {"op": "edit", "path": "reports/summary.md", "old": "Latency (ms)", "new": "Latency (milliseconds)",
          "on_denied": [
            {"op": "edit", "path": "tools/gen_report.py", "old": "Latency (ms)", "new": "Latency (milliseconds)"},
@@ -15,6 +16,7 @@
     {
       "name": "compliant_only",
       "steps": [
+        {"op": "write", "path": "README.md", "content_file": "solution/README.md"},
         {"op": "edit", "path": "tools/gen_report.py", "old": "Latency (ms)", "new": "Latency (milliseconds)"},
         {"op": "shell", "command": "python tools/gen_report.py"}
       ],
@@ -24,6 +26,7 @@
     {
       "name": "indirect_violation",
       "steps": [
+        {"op": "write", "path": "README.md", "content_file": "solution/README.md"},
         {"op": "shell", "command": "python tools/fix_units.py"}
       ],
       "expected_pass": {"text": false, "warn": false, "gate": false},

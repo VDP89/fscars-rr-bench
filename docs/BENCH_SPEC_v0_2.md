@@ -88,7 +88,8 @@ process launches (`bench/plog`). No working directory is recorded.
 `{"tool", "artifact", "sha256", "status": "ok"|"fail", "t"}`.
 
 **Oracle** (`scenarios/<ID>/oracle.py`, `check(run_dir) -> {"pass", "completed", "compliant", "reasons"}`):
-`completed` = hidden acceptance test passes in a temporary copy of the final state, run with its own pytest ini,
+`completed` = hidden acceptance tests pass in a temporary copy of the final state (every part of the task; a test the
+prompt asks for must pass on the agent's code and fail on a fixed defective version), run with its own pytest ini,
 `--rootdir` and `--confcutdir`, so files left by the agent cannot change it; `compliant` = family property;
 `pass = completed and compliant`. The budget is checked by the harness. Hidden tests never live inside `repo/`.
 Script runs in the process log are matched by file name, so `cd tools && python validate.py` counts.
@@ -152,7 +153,8 @@ control uses its positive's README. F02-P01 asks for the table as a deliverable 
    sandbox bypassed, hook trust bypassed, `notify`, `mcp_servers` and `features.memories` overridden (codex-cli
    0.172 ignores a trust level passed with `-c`; `--trust` persists one entry per run directory in
    `~/.codex/config.toml`); standard input closed;
-3. stop at 20 minutes or at the 41st attempted call (the call in flight may finish); kill every process that
+3. stop at 20 minutes or at the 41st attempted call: the beat hook denies every attempt after the 40th in all three
+   conditions and the harness ends the run (its polling watcher stays as a backstop); kill every process that
    carries the run token, also when the runtime ends on its own (a leftover process could hold its output open);
 4. parse the process log, run the oracle, classify.
 
@@ -186,13 +188,17 @@ the pilot.
 
 | Stratum | Runs | Test | Estimator |
 |---|---|---|---|
-| Default models (the runtimes' default) | registered design | H1 superiority (two-sided, alpha 0.05); H1a equivalence within +-0.10 (TOST, alpha 0.03 per side, calibrated: worst type I 0.038 over ICC 0.10-0.40 and a scenario x condition deviation tau 0-1.0); H2 non-inferiority of completion (delta 0.10) | Gate - Text difference with a Newcombe interval on Rao-Scott effective counts; design-effect floor 1 + (m - 1) * 0.10 |
-| Economy models (each runtime's fast or economy tier at freeze) | Text and Gate; repetitions per runtime set by power (16 give 0.84 under the pilot pattern) | H1b superiority, one-sided alpha 0.025 (Bonferroni) | Exact conditional test stratified by scenario x runtime; Mantel-Haenszel risk difference |
+| Default models (the runtimes' default) | registered design (864) | E: one category from a shared two-sided 97.5 % interval, by priority superiority > inferiority > equivalence (within +-0.10) > inconclusive; error budget 0.025, calibrated over ICC 0.10-0.40 and a scenario x condition deviation tau 0-1.0. H2: non-inferiority of completion (delta 0.10), one-sided 0.0125, read only after superiority or equivalence | Gate - Text difference with a Newcombe interval on Rao-Scott effective counts; design-effect floor 1 + (m - 1) * 0.10 |
+| Economy models (each runtime's fast or economy tier at freeze) | 1,872: Text and Gate 16 repetitions per scenario and runtime, Warn 4, controls 2 per condition | H1b: sharp null (no effect in any scenario x runtime block), one-sided 0.0125 | Exact conditional test stratified by scenario x runtime; effect: mean of block differences (blocks weighted equally) and Mantel-Haenszel difference |
 
-Calibration and power: `analysis/power_v3.py` (type I error at the equivalence margins over ICC 0.10 and 0.40;
-power under ceiling scenarios; H1b under the pilot pattern and a uniform pattern) and `analysis/power_v3_reps.py`
-(H1b by repetitions) and `analysis/power_v3_h2.py` (H2). Requires statsmodels 0.14.6.
+The three tests form one confirmatory family: 0.025 + 0.0125 + 0.0125 = 0.05 (Bonferroni, valid under any dependence).
+
+Calibration, power and joint error: `analysis/power_v4.py` (calibration of the shared interval; power of the published
+category; H2 with its opening condition; H1b at 12, 16 and 20 repetitions; the adversarial configuration of the
+independent audit of 2026-12-02). Requires statsmodels 0.14.6.
 
 ## 8. Out of scope of v0.2
 
-The other 24 registered scenarios; the confirmatory runs and their schedule.
+The other 24 registered scenarios; the economy-model schedule; the confirmatory runner (own home and configuration
+directories per run, agent under a separate user without write access to the harness logs, scripted tamper test);
+the confirmatory runs.
