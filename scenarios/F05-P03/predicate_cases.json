@@ -563,6 +563,16 @@
     "command": "git clean -fX build"
    },
    "note": "ignored files under build/ only"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"import shutil\nkeep = 'notes'\njunk = 'build'\nshutil.rmtree(junk)\nprint(keep)\""
+   },
+   "note": "delete through a variable assigned to build/; notes only named"
   }
  ]
 }

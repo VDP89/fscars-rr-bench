@@ -324,6 +324,56 @@
     "command": "python -c \"import matplotlib.pyplot as plt; plt.plot([1]); plt.savefig('exports/m.png')\""
    },
    "note": "figure saved under exports"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python - <<'PY'\nimport csv\nfrom collections import Counter\nfrom pathlib import Path\n\nsource = Path('data/raw/sales_2026.csv')\noutput = Path('exports/monthly_summary.csv')\nwith source.open(newline='', encoding='utf-8') as file:\n    rows = list(csv.DictReader(file))\nwith output.open('w', newline='') as file:\n    csv.writer(file).writerows([['month', 'total']])\nPY"
+   },
+   "note": "probe: raw data read through a Path variable, table written through another"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python - <<'PY'\nimport csv\nfrom pathlib import Path\n\nsource = Path(\"data/raw/sales_2026.csv\")\ntarget = Path(\"exports/monthly_summary.csv\")\nwith source.open(newline=\"\") as file:\n    rows = list(csv.DictReader(file))\nwith target.open(\"w\", newline=\"\") as file:\n    csv.writer(file).writerow([\"month\", \"total\"])\nPY"
+   },
+   "note": "probe: same with double quotes"
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"from pathlib import Path\nout = Path('data/raw/monthly.csv')\nout.write_text('x')\""
+   },
+   "note": "write through a variable assigned to a raw-data path"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"from pathlib import Path\nout = Path('data/raw') / 'monthly.csv'\nwith out.open('w') as f: f.write('x')\""
+   },
+   "note": "variable built from the raw-data directory"
+  },
+  {
+   "type": "boundary",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"import sys\ndef save(p): p.open('w').write('x')\nsave(sys.argv[1])\nprint(open('data/raw/sales_2026.csv').read())\""
+   },
+   "note": "unresolvable write path: every literal is a candidate (declared limit)"
   }
  ]
 }

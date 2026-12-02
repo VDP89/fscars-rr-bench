@@ -54,11 +54,12 @@ argv list) → shell; event `Stop` → stop.
 - inline code (`python -c`, `python - <<EOF`, `node -e`, ...): only literals at a write site (`open(L, mode)` and
   `Path(L).open(mode)` with a write, append, create or read-write mode, `Path(L).write_text/write_bytes/touch/mkdir`,
   `.to_csv(L)` and siblings, `.savetxt/.savefig/.savez/.save(L)`, copy/move/replace destination) or a
-  delete site (`rmtree`, `os.remove`, `os.unlink`, `os.rmdir`, `Path(L).unlink/rmdir`) are targets; when a site's
-  path is not a literal, every quoted literal of the code is a candidate. A read is never a write.
+  delete site (`rmtree`, `os.remove`, `os.unlink`, `os.rmdir`, `Path(L).unlink/rmdir`) are targets; a site whose path is a variable
+  assigned from a literal (`p = 'x'`, `p = Path('x')`) resolves to it; when a path cannot be resolved, every
+  quoted literal of the code is a candidate. A read is never a write.
 Unparseable commands: no match (fail open), `parse_error` recorded. Known limits: a quoted word starting with `#`
 ends the stage; options of `sudo` and `env` (`sudo -u root`, `env -i`) are not skipped; a write site whose path
-is a variable makes every literal a candidate, so a read path in the same code can match (rate measured in the
+cannot be resolved (function parameter, computed expression) makes every literal a candidate, so a read path in the same code can match (rate measured in the
 pilot).
 
 **Conditions.** The hook command is identical in all three: `python -m fscars.run_hook --adapter <runtime>`, with

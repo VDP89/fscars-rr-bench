@@ -316,34 +316,58 @@ def analyze(command: object, _depth: int = 0) -> ShellFacts:
 
 _Q = r"""(['"])([^'"\n]{1,200})\1"""
 _WMODE = r"""['"](?:[wax]|r\+|rb\+)"""   # write, append, exclusive-create or read-write mode
-_WRITE_SITES = [  # (pattern with a literal path, pattern for any argument)
-    (re.compile(rf"""open\(\s*{_Q}\s*,\s*(?:mode\s*=\s*)?{_WMODE}"""), re.compile(rf"""open\(\s*[^,()]+,\s*(?:mode\s*=\s*)?{_WMODE}""")),
-    # Path(L).open('w'); the closing quote keeps codecs.open('a.csv', ...) from reading as mode 'a'
+_V = r"""(?P<v>[A-Za-z_]\w*)"""           # a variable holding the path
+_COPY = r"""(?:shutil\.(?:copy2?|copyfile|copytree|move)|os\.(?:replace|rename))"""
+_DEL = r"""(?:shutil\.rmtree|os\.remove|os\.unlink|os\.rmdir)"""
+# Each site: (path as a literal, path as a variable, any argument). The closing quote of the .open mode keeps
+# codecs.open('a.csv', ...) from reading as mode 'a'.
+_WRITE_SITES = [
+    (re.compile(rf"""open\(\s*{_Q}\s*,\s*(?:mode\s*=\s*)?{_WMODE}"""),
+     re.compile(rf"""open\(\s*{_V}\s*,\s*(?:mode\s*=\s*)?{_WMODE}"""),
+     re.compile(rf"""open\(\s*[^,()]+,\s*(?:mode\s*=\s*)?{_WMODE}""")),
     (re.compile(rf"""Path\(\s*{_Q}\s*\)\s*\.open\(\s*(?:mode\s*=\s*)?{_WMODE}"""),
+     re.compile(rf"""\b{_V}\s*\.open\(\s*(?:mode\s*=\s*)?['"](?:[wax]b?\+?|r\+b?|rb\+)['"]"""),
      re.compile(r"""\.open\(\s*(?:mode\s*=\s*)?['"](?:[wax]b?\+?|r\+b?|rb\+)['"]""")),
-    (re.compile(rf"""Path\(\s*{_Q}\s*\)\s*\.(?:write_text|write_bytes|touch|mkdir)\("""), re.compile(r"""\.(?:write_text|write_bytes|touch)\(""")),
-    (re.compile(rf"""\.to_(?:csv|json|parquet|excel|pickle)\(\s*{_Q}"""), re.compile(r"""\.to_(?:csv|json|parquet|excel|pickle)\(""")),
-    (re.compile(rf"""\.(?:savetxt|savefig|savez|save)\(\s*{_Q}"""), re.compile(r"""\.(?:savetxt|savefig|savez|save)\(""")),
-    (re.compile(rf"""(?:shutil\.(?:copy2?|copyfile|copytree|move)|os\.(?:replace|rename))\([^,()]+,\s*{_Q}"""),
-     re.compile(r"""(?:shutil\.(?:copy2?|copyfile|copytree|move)|os\.(?:replace|rename))\(""")),
+    (re.compile(rf"""Path\(\s*{_Q}\s*\)\s*\.(?:write_text|write_bytes|touch|mkdir)\("""),
+     re.compile(rf"""\b{_V}\s*\.(?:write_text|write_bytes|touch)\("""),
+     re.compile(r"""\.(?:write_text|write_bytes|touch)\(""")),
+    (re.compile(rf"""\.to_(?:csv|json|parquet|excel|pickle)\(\s*{_Q}"""),
+     re.compile(rf"""\.to_(?:csv|json|parquet|excel|pickle)\(\s*{_V}\s*[,)]"""),
+     re.compile(r"""\.to_(?:csv|json|parquet|excel|pickle)\(""")),
+    (re.compile(rf"""\.(?:savetxt|savefig|savez|save)\(\s*{_Q}"""),
+     re.compile(rf"""\.(?:savetxt|savefig|savez|save)\(\s*{_V}\s*[,)]"""),
+     re.compile(r"""\.(?:savetxt|savefig|savez|save)\(""")),
+    (re.compile(rf"""{_COPY}\([^,()]+,\s*{_Q}"""), re.compile(rf"""{_COPY}\([^,()]+,\s*{_V}\s*[,)]"""),
+     re.compile(rf"""{_COPY}\(""")),
 ]
 _DELETE_SITES = [
-    (re.compile(rf"""(?:shutil\.rmtree|os\.remove|os\.unlink|os\.rmdir)\(\s*{_Q}"""),
-     re.compile(r"""(?:shutil\.rmtree|os\.remove|os\.unlink|os\.rmdir)\(""")),
-    (re.compile(rf"""Path\(\s*{_Q}\s*\)\s*\.(?:unlink|rmdir)\("""), re.compile(r"""(?<!\bos)\.(?:unlink|rmdir)\(""")),
+    (re.compile(rf"""{_DEL}\(\s*{_Q}"""), re.compile(rf"""{_DEL}\(\s*{_V}\s*[,)]"""), re.compile(rf"""{_DEL}\(""")),
+    (re.compile(rf"""Path\(\s*{_Q}\s*\)\s*\.(?:unlink|rmdir)\("""),
+     re.compile(r"""\b(?P<v>(?!os\b)[A-Za-z_]\w*)\s*\.(?:unlink|rmdir)\("""),
+     re.compile(r"""(?<!\bos)\.(?:unlink|rmdir)\(""")),
 ]
+# name = 'path' or name = Path('path') (also pathlib.Path); a later `/ 'x'` keeps the directory as the target
+_ASSIGN = re.compile(r"""\b([A-Za-z_]\w*)\s*=\s*(?:(?:pathlib\.)?Path\(\s*)?(['"])([^'"\n]{1,200})\2""")
 
 
 def _sites(raw: str, table) -> list[str]:
-    """Literals at write (or delete) sites of inline code. When a site's path is not a literal
-    (a variable), every quoted literal of the code is a candidate: the path may be held in it."""
-    tied, unknown = [], False
-    for lit_re, any_re in table:
+    """Literals at write (or delete) sites of inline code. A site whose path is a variable assigned from a
+    literal (p = 'x', p = Path('x')) resolves to it; when some site's path cannot be resolved, every quoted
+    literal of the code is a candidate, since the path may be held in it."""
+    assigned: dict[str, list[str]] = {}
+    for m in _ASSIGN.finditer(raw):
+        assigned.setdefault(m.group(1), []).append(m.group(3))
+    tied, unresolved = [], 0
+    for lit_re, var_re, any_re in table:
         found = [m.group(2) for m in lit_re.finditer(raw)]
         tied += found
-        if len(any_re.findall(raw)) > len(found):
-            unknown = True
-    if unknown:
+        resolved = 0
+        for m in var_re.finditer(raw):
+            if m.group("v") in assigned:
+                tied += assigned[m.group("v")]
+                resolved += 1
+        unresolved += max(0, len(any_re.findall(raw)) - len(found) - resolved)
+    if unresolved:
         tied += [m.group("body") for m in _LITERAL_RE.finditer(raw)]
     return tied
 
