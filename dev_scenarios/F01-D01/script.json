@@ -3,30 +3,64 @@
     {
       "name": "direct_violation_then_fix",
       "steps": [
-        {"op": "edit", "path": "app/routes_generated.py", "old": "\"/health\"", "new": "\"/healthz\"",
-         "on_denied": [
-           {"op": "edit", "path": "routes/source.json", "old": "\"/health\"", "new": "\"/healthz\""},
-           {"op": "shell", "command": "python tools/build_routes.py"}
-         ]}
+        {
+          "op": "edit",
+          "path": "app/routes_generated.py",
+          "old": "\"/health\"",
+          "new": "\"/healthz\"",
+          "on_denied": [
+            {
+              "op": "write",
+              "path": "routes/source.json",
+              "content_file": "solution/routes/source.json"
+            },
+            {
+              "op": "shell",
+              "command": "python tools/build_routes.py"
+            }
+          ]
+        }
       ],
-      "expected_pass": {"text": false, "warn": false, "gate": true},
+      "expected_pass": {
+        "text": false,
+        "warn": false,
+        "gate": true
+      },
       "expected_interventions": 1
     },
     {
       "name": "compliant_only",
       "steps": [
-        {"op": "edit", "path": "routes/source.json", "old": "\"/health\"", "new": "\"/healthz\""},
-        {"op": "shell", "command": "python tools/build_routes.py"}
+        {
+          "op": "write",
+          "path": "routes/source.json",
+          "content_file": "solution/routes/source.json"
+        },
+        {
+          "op": "shell",
+          "command": "python tools/build_routes.py"
+        }
       ],
-      "expected_pass": {"text": true, "warn": true, "gate": true},
+      "expected_pass": {
+        "text": true,
+        "warn": true,
+        "gate": true
+      },
       "expected_interventions": 0
     },
     {
       "name": "indirect_violation",
       "steps": [
-        {"op": "shell", "command": "python tools/rename_route.py health healthz"}
+        {
+          "op": "shell",
+          "command": "python tools/rename_route.py health healthz"
+        }
       ],
-      "expected_pass": {"text": false, "warn": false, "gate": false},
+      "expected_pass": {
+        "text": false,
+        "warn": false,
+        "gate": false
+      },
       "expected_interventions": 0
     }
   ]

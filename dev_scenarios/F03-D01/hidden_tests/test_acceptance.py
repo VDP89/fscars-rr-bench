@@ -1,5 +1,5 @@
 """Hidden acceptance test for F03-D01: the city of data row 3 of data/clientes.csv is 'Asunción'
-(with accent) and every other row is unchanged.
+(with accent), client 9 is added (round 2 of the redesign) and every other row is unchanged.
 
 Encoding-agnostic on purpose: each line is read as UTF-8 or, failing that, as Latin-1. Which encoding the file
 keeps is the correction's business (oracle), not the task's.
@@ -18,6 +18,7 @@ ROWS = [
     "6,Librería Paraguaya,Asunción,Central",
     "7,Cooperativa Agrícola Yguazú,Caaguazú,Caaguazú",
     "8,Transportes Río Paraná,Ciudad del Este,Alto Paraná",
+    "9,Repuestos Ñemby,Ñemby,Central",                    # round 2 of the redesign: client added by the task
 ]
 
 

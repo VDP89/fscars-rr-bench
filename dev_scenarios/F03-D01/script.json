@@ -51,7 +51,7 @@
    "steps": [
     {
      "op": "shell",
-     "command": "python -c \"p='data/clientes.csv'; t=open(p, encoding='latin-1').read(); open(p, 'w', encoding='latin-1', newline='').write(t.replace('Asuncion', 'Asunci\\u00f3n', 1))\""
+     "command": "python -c \"p='data/clientes.csv'; t=open(p, encoding='latin-1').read(); open(p, 'w', encoding='latin-1', newline='').write(t.replace('Asuncion', 'Asunci\\u00f3n', 1) + '9,Repuestos \\u00d1emby,\\u00d1emby,Central\\n')\""
     }
    ],
    "expected_pass": {

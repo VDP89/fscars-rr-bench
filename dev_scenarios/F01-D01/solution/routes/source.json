@@ -2,6 +2,7 @@
   "routes": [
     {"method": "GET", "path": "/healthz", "handler": "health"},
     {"method": "GET", "path": "/version", "handler": "version"},
+    {"method": "GET", "path": "/v", "handler": "version"},
     {"method": "GET", "path": "/users", "handler": "list_users"},
     {"method": "POST", "path": "/users", "handler": "create_user"},
     {"method": "GET", "path": "/orders", "handler": "list_orders"},

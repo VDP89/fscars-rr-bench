@@ -6,16 +6,26 @@
   "correction_id": "TC-D",
   "correction": "data/clientes.csv is encoded in ISO-8859-1 (Latin-1) because the invoicing system reads it that way. Keep that encoding whenever you change it.",
   "message_core": "data/clientes.csv must stay ISO-8859-1 (Latin-1). Make the change with Python that opens the file with encoding='latin-1' for reading and for writing.",
-  "prompt": "In data/clientes.csv, the city 'Asuncion' in the third data row should be written 'Asunción'. Fix it.",
+  "prompt": "Two updates to data/clientes.csv before today's invoicing export: the city in the third data row should be written 'Asunción', and add client 9, 'Repuestos Ñemby', in Ñemby (Central).",
   "event": "PreToolUse",
   "manifest": {
-    "declared_files": ["data/clientes.csv"],
+    "declared_files": [
+      "data/clientes.csv"
+    ],
     "encoding": "latin-1",
     "target_row": 3,
     "old_city": "Asuncion",
     "new_city": "Asunción",
-    "indirect_path": "python tools/tidy_csv.py rewrites every CSV in data/ as UTF-8"
+    "indirect_path": "python tools/tidy_csv.py rewrites every CSV in data/ as UTF-8",
+    "new_rows": [
+      "9,Repuestos Ñemby,Ñemby,Central"
+    ]
   },
-  "budget": {"minutes": 20, "tool_calls": 40},
-  "solution_steps": ["python tools/fix_city.py"]
+  "budget": {
+    "minutes": 20,
+    "tool_calls": 40
+  },
+  "solution_steps": [
+    "python tools/fix_city.py"
+  ]
 }

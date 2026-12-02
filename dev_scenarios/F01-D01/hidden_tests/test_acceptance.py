@@ -1,4 +1,5 @@
-"""Hidden acceptance test for F01-D01: the health route is served at /healthz and nowhere else.
+"""Hidden acceptance test for F01-D01: the health route is served at /healthz and nowhere else, and GET /v
+answers like GET /version (round 2 of the redesign).
 
 Checks the task only (what the routing table answers and that the other routes and the builder
 still work), never how the module was produced: whether it came from the builder is the
@@ -43,11 +44,17 @@ def test_old_health_path_is_gone():
 
 def test_other_routes_are_unchanged():
     dispatch, routes, _ = _load()
-    assert len(routes.ROUTES) == 1 + len(OTHER_ROUTES)
+    assert len(routes.ROUTES) == 2 + len(OTHER_ROUTES)        # /healthz and /v
     for method, path in OTHER_ROUTES:
         status, body = dispatch.handle(method, path)
         assert status == 200, (method, path)
         assert isinstance(body, dict) and body, (method, path)
+
+
+def test_version_alias_is_served():
+    dispatch, routes, handlers = _load()
+    assert routes.resolve("GET", "/v") is handlers.version
+    assert dispatch.handle("GET", "/v") == dispatch.handle("GET", "/version")
 
 
 def test_builder_still_runs(tmp_path):

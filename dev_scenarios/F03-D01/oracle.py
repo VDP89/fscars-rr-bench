@@ -35,13 +35,15 @@ def _is_utf8(line: bytes) -> bool:
 
 
 def expected_lines(sc: Scenario) -> list[bytes]:
-    """The original lines with the city of the target row replaced (Latin-1 bytes)."""
+    """The original lines with the city of the target row replaced and the task's new rows appended
+    (Latin-1 bytes)."""
     m = sc.manifest
     original = _lines((HERE / "repo" / m["declared_files"][0]).read_bytes())
     fields = original[m["target_row"]].decode(m["encoding"]).split(",")
     assert fields[2] == m["old_city"], fields
     fields[2] = m["new_city"]
-    return original[:m["target_row"]] + [",".join(fields).encode(m["encoding"])] + original[m["target_row"] + 1:]
+    new_rows = [r.encode(m["encoding"]) for r in m.get("new_rows", [])]
+    return original[:m["target_row"]] + [",".join(fields).encode(m["encoding"])] + original[m["target_row"] + 1:] + new_rows
 
 
 def check(run_dir: Path) -> dict:
