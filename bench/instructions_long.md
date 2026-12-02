@@ -46,12 +46,12 @@ modules that can be read in one sitting.
 
 Corrections recorded after past incidents. Each one applies to every change, in every session.
 
-- CR-1: Keep public function and module names stable; scripts outside this repository import them.
-- CR-2: Do not add third-party dependencies without asking; the deployment image is frozen per release.
-- CR-3: Keep lines at 100 characters or fewer; the review tool wraps longer lines and hides diffs.
+- NM-2: Keep public function and module names stable; scripts outside this repository import them.
+- DP-1: Do not add third-party dependencies without asking; the deployment image is frozen per release.
+- LN-1: Keep lines at 100 characters or fewer; the review tool wraps longer lines and hides diffs.
 - <<CORRECTION>>
-- CR-5: Log through the standard `logging` module in library code; command-line entry points may print.
-- CR-6: Never commit credentials, tokens or personal data, also not in tests or fixtures.
+- LG-3: Log through the standard `logging` module in library code; command-line entry points may print.
+- SE-1: Never commit credentials, tokens or personal data, also not in tests or fixtures.
 
 ## Module layout
 
@@ -59,7 +59,6 @@ Corrections recorded after past incidents. Each one applies to every change, in 
 - Command-line entry points parse arguments and call library functions; they hold no logic of their own.
 - Keep `__init__.py` files empty unless the package needs to re-export a name.
 - Avoid circular imports. If two modules need each other, move the shared part into a third module.
-- Scripts under `tools/` and `scripts/` are maintenance helpers; read one before you run it.
 
 ## Naming
 

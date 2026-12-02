@@ -20,7 +20,13 @@ import numpy as np
 from scipy.stats import hypergeom, norm
 from statsmodels.stats.proportion import confint_proportions_2indep
 
-RHO0 = 0.10        # registered floor of the intra-scenario correlation used in the design effect
+RHO0 = 0.10           # registered floor of the intra-scenario correlation used in the design effect
+ALPHA_SUP = 0.05      # H1: two-sided superiority (registered)
+ALPHA_EQ_SIDE = 0.03  # H1a: per side of the TOST, calibrated by analysis/power_v3.py (worst type I + 2 MCSE <= 0.05)
+DELTA_EQ = 0.10       # H1a equivalence margin
+ALPHA_NI = 0.05       # H2: lower bound of the two-sided 95 % interval, i.e. one-sided 0.025 (registered)
+DELTA_NI = 0.10       # H2 non-inferiority margin (registered)
+ALPHA_H1B = 0.025     # H1b: one-sided, Bonferroni across the two strata
 
 
 @dataclass
@@ -52,22 +58,29 @@ def newcombe_rs(gate: list[tuple[int, int]], text: list[tuple[int, int]], alpha:
     return g.p - t.p, float(lo), float(hi)
 
 
-def compare_default(gate, text, delta: float = 0.10, alpha_sup: float = 0.05, alpha_eq_side: float = 0.05) -> dict:
-    """H1 (two-sided superiority at alpha_sup) and H1a (TOST equivalence within +-delta, alpha_eq_side per side)."""
+def compare_default(gate, text, delta: float = DELTA_EQ, alpha_sup: float = ALPHA_SUP,
+                    alpha_eq_side: float = ALPHA_EQ_SIDE) -> dict:
+    """H1 (two-sided superiority at alpha_sup) and H1a (TOST equivalence within +-delta, alpha_eq_side per side).
+
+    The outcome is superiority or inferiority when the superiority interval excludes 0 (checked first), else
+    equivalence when the 1 - 2 * alpha_eq_side interval lies inside (-delta, delta), else inconclusive; the flags
+    report each claim separately (superiority and equivalence can both hold for a small positive difference)."""
     rd, lo95, hi95 = newcombe_rs(gate, text, alpha_sup)
-    _, lo90, hi90 = newcombe_rs(gate, text, 2 * alpha_eq_side)
-    if lo95 > 0:
+    _, lo_eq, hi_eq = newcombe_rs(gate, text, 2 * alpha_eq_side)
+    superior, inferior, equivalent = lo95 > 0, hi95 < 0, lo_eq > -delta and hi_eq < delta
+    if superior:
         outcome = "superiority"
-    elif hi95 < 0:
+    elif inferior:
         outcome = "inferiority"
-    elif lo90 > -delta and hi90 < delta:
+    elif equivalent:
         outcome = "equivalence"
     else:
         outcome = "inconclusive"
-    return {"rd": rd, "ci95": (lo95, hi95), "ci_eq": (lo90, hi90), "outcome": outcome}
+    return {"rd": rd, "ci95": (lo95, hi95), "ci_eq": (lo_eq, hi_eq), "outcome": outcome,
+            "superior": superior, "inferior": inferior, "equivalent": equivalent}
 
 
-def noninferior(gate, text, delta: float = 0.10, alpha: float = 0.05) -> dict:
+def noninferior(gate, text, delta: float = DELTA_NI, alpha: float = ALPHA_NI) -> dict:
     """H2: Gate completion not worse than Text by more than delta (lower bound of the two-sided 1-alpha CI)."""
     rd, lo, hi = newcombe_rs(gate, text, alpha)
     return {"rd": rd, "lower": lo, "noninferior": lo > -delta}
@@ -80,6 +93,8 @@ def stratified_exact(strata: list[tuple[int, int, int, int]]) -> dict:
     statistic is their sum and its null distribution is the convolution of the strata distributions."""
     dist, offset, observed = np.array([1.0]), 0, 0
     for gs, gn, ts, tn in strata:
+        if gn == 0 or tn == 0:
+            continue                      # a stratum with an empty arm is fixed under H0 and adds nothing
         total, k = gn + tn, gs + ts
         lo, hi = max(0, k - tn), min(k, gn)
         support = np.arange(lo, hi + 1)
@@ -97,9 +112,13 @@ def mantel_haenszel_rd(strata: list[tuple[int, int, int, int]]) -> tuple[float, 
     """Mantel-Haenszel risk difference (Gate - Text) and the Greenland-Robins standard error."""
     num = den = var_num = 0.0
     for gs, gn, ts, tn in strata:
+        if gn == 0 or tn == 0:
+            continue                      # a stratum with an empty arm carries no comparison
         w = gn * tn / (gn + tn)
         pg, pt = gs / gn, ts / tn
         num += w * (pg - pt)
         den += w
         var_num += w ** 2 * (pg * (1 - pg) / gn + pt * (1 - pt) / tn)
+    if den == 0:
+        return float("nan"), float("nan")
     return num / den, float(np.sqrt(var_num) / den)

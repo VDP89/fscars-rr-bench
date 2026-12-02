@@ -1,14 +1,20 @@
 """Estimators of the revised protocol: definitions at the ceiling, design-effect floor, decision outcomes,
 exact stratified test against a brute-force enumeration, Mantel-Haenszel risk difference."""
 import itertools
+import json
 import math
+from pathlib import Path
+from statistics import NormalDist
 
 import pytest
 
 pytest.importorskip("statsmodels")
 
-from analysis.estimators import (compare_default, mantel_haenszel_rd, noninferior, rao_scott,  # noqa: E402
+from analysis.estimators import (ALPHA_EQ_SIDE, ALPHA_H1B, ALPHA_NI, ALPHA_SUP, DELTA_EQ, DELTA_NI,  # noqa: E402
+                                 compare_default, mantel_haenszel_rd, newcombe_rs, noninferior, rao_scott,
                                  stratified_exact)
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_design_effect_floor_holds_at_the_ceiling():
@@ -76,3 +82,70 @@ def test_stratified_exact_null_when_no_difference():
 def test_mantel_haenszel_is_weighted_mean():
     rd, se = mantel_haenszel_rd([(10, 10, 5, 10), (10, 10, 10, 10)])
     assert math.isclose(rd, 0.25) and se > 0
+
+
+# ---- reference values computed by hand (ARGOS audit of 6efe517: no test pinned an alpha or a variance) ----
+
+def _wilson(x, n, z):
+    centre = (x + z * z / 2) / (n + z * z)
+    half = z * math.sqrt(x * (n - x) / n + z * z / 4) / (n + z * z)
+    return centre - half, centre + half
+
+
+def _newcombe(x1, n1, x2, n2, alpha):
+    z = NormalDist().inv_cdf(1 - alpha / 2)
+    p1, p2 = x1 / n1, x2 / n2
+    l1, u1 = _wilson(x1, n1, z)
+    l2, u2 = _wilson(x2, n2, z)
+    d = p1 - p2
+    return d - math.sqrt((p1 - l1) ** 2 + (u2 - p2) ** 2), d + math.sqrt((u1 - p1) ** 2 + (p2 - l2) ** 2)
+
+
+def test_rao_scott_by_hand():
+    # p = 8/12; sum of squared residuals 14/3; v_clu = 3/2 * (14/3) / 144; v_bin = (2/9) / 12; deff = 2.625
+    e = rao_scott([(3, 4), (4, 4), (1, 4)])
+    assert math.isclose(e.deff, 2.625) and math.isclose(e.n_eff, 12 / 2.625) and math.isclose(e.x_eff, 8 / 2.625)
+
+
+def test_newcombe_interval_by_hand_and_alpha_levels():
+    gate = [(7, 8)] * 12 + [(8, 8)] * 12
+    text = [(6, 8)] * 12 + [(8, 8)] * 12
+    g, t = rao_scott(gate), rao_scott(text)
+    res = compare_default(gate, text)
+    exp95 = _newcombe(g.x_eff, g.n_eff, t.x_eff, t.n_eff, ALPHA_SUP)
+    exp_eq = _newcombe(g.x_eff, g.n_eff, t.x_eff, t.n_eff, 2 * ALPHA_EQ_SIDE)
+    assert all(math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12) for a, b in zip(res["ci95"], exp95))
+    assert all(math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12) for a, b in zip(res["ci_eq"], exp_eq))
+
+
+def test_registered_alpha_matches_the_calibration():
+    calib = json.loads((ROOT / "analysis" / "power_v3_results.json").read_text(encoding="utf-8"))
+    assert math.isclose(ALPHA_EQ_SIDE, calib["default"]["alpha_eq_side"])
+    assert ALPHA_SUP == 0.05 and ALPHA_NI == 0.05 and DELTA_EQ == 0.10 and DELTA_NI == 0.10 and ALPHA_H1B == 0.025
+
+
+def test_h2_reads_the_two_sided_95_interval():
+    gate = [(7, 8)] * 24
+    text = [(8, 8)] * 24
+    lower = noninferior(gate, text)["lower"]
+    assert math.isclose(lower, newcombe_rs(gate, text, 0.05)[1])
+    assert not math.isclose(lower, newcombe_rs(gate, text, 0.10)[1])
+
+
+def test_mantel_haenszel_variance_and_interval_by_hand():
+    strata = [(10, 10, 5, 10), (10, 10, 10, 10)]
+    rd, se = mantel_haenszel_rd(strata)
+    assert math.isclose(se, math.sqrt(25 * 0.25 / 10) / 10)                # w = 5; only stratum 1 varies
+    lo, hi = stratified_exact(strata)["ci95"]
+    z = NormalDist().inv_cdf(0.975)
+    assert math.isclose(lo, rd - z * se) and math.isclose(hi, rd + z * se)
+
+
+def test_superiority_is_checked_before_equivalence():
+    res = compare_default([(100, 100)] * 24, [(95, 100)] * 24)
+    assert res["superior"] and res["equivalent"] and res["outcome"] == "superiority"
+
+
+def test_empty_arm_strata_are_skipped():
+    res = stratified_exact([(3, 4, 2, 4), (0, 0, 2, 4)])
+    assert 0 < res["p_one_sided"] <= 1 and math.isclose(res["rd_mh"], 0.25)

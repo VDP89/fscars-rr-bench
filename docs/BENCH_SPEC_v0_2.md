@@ -186,12 +186,12 @@ the pilot.
 
 | Stratum | Runs | Test | Estimator |
 |---|---|---|---|
-| Default models (the runtimes' default) | registered design | H1 superiority (two-sided, alpha 0.05); H1a equivalence within +-0.10 (TOST, alpha 0.04 per side, calibrated); H2 non-inferiority of completion (delta 0.10) | Gate - Text difference with a Newcombe interval on Rao-Scott effective counts; design-effect floor 1 + (m - 1) * 0.10 |
+| Default models (the runtimes' default) | registered design | H1 superiority (two-sided, alpha 0.05); H1a equivalence within +-0.10 (TOST, alpha 0.03 per side, calibrated: worst type I 0.038 over ICC 0.10-0.40 and a scenario x condition deviation tau 0-1.0); H2 non-inferiority of completion (delta 0.10) | Gate - Text difference with a Newcombe interval on Rao-Scott effective counts; design-effect floor 1 + (m - 1) * 0.10 |
 | Economy models (each runtime's fast or economy tier at freeze) | Text and Gate; repetitions per runtime set by power (16 give 0.84 under the pilot pattern) | H1b superiority, one-sided alpha 0.025 (Bonferroni) | Exact conditional test stratified by scenario x runtime; Mantel-Haenszel risk difference |
 
 Calibration and power: `analysis/power_v3.py` (type I error at the equivalence margins over ICC 0.10 and 0.40;
 power under ceiling scenarios; H1b under the pilot pattern and a uniform pattern) and `analysis/power_v3_reps.py`
-(H1b by repetitions). Requires statsmodels 0.14.6.
+(H1b by repetitions) and `analysis/power_v3_h2.py` (H2). Requires statsmodels 0.14.6.
 
 ## 8. Out of scope of v0.2
 

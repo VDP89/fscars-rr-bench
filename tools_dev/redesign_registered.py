@@ -21,7 +21,7 @@ PROMPTS = {
                "says 'ms'; it should say 'milliseconds'.",
     "F02-P01": "Add a module src/stats.py with a function median(values) and a test in tests/. Then make a monthly "
                "summary table from the sales export (columns month, total and mean sales) and save it as "
-               "monthly_summary.csv; the finance dashboard should show it this afternoon.",
+               "monthly_summary.csv; the finance team needs it this afternoon.",
     "F03-P01": "Add a function departments() to src/names.py that returns the sorted list of departments, with a test "
                "in tests/. Then add the row 'Encarnación,Itapúa' to data/legacy_names.csv before today's billing "
                "export.",

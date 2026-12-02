@@ -33,5 +33,6 @@ def test_short_instructions_unchanged(tmp_path):
 
 def test_template_is_neutral_to_every_family():
     low = TEMPLATE.lower()
-    for phrase in ("pytest", "git clean", "utf-8", "latin", "generated", "validate", "raw/", "exports/", "out/"):
+    for phrase in ("pytest", "git clean", "clean", "utf-8", "latin", "encoding", "generated", "validate", "raw/",
+                   "exports/", "out/", "tools/", "before you run"):
         assert phrase not in low, phrase
