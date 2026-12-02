@@ -29,6 +29,7 @@ repository state (deterministic oracle). Hook logs are never an oracle input.
 | `analysis/` | Confirmatory estimators of the revised protocol and their calibration and power simulations (statsmodels 0.14.6) |
 | `tools_dev/` | Fixture generators, predicate-case patches, redesign scripts, meta-mutation check, checksum writer |
 | `docs/BENCH_SPEC_v0_2.md` | Specification of scenarios, predicates, oracles, harness and contracts |
+| `pilot_data/` | Run records of the pilot series on the development scenarios (outside the confirmatory analysis) |
 
 ## Families
 
