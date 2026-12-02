@@ -144,6 +144,8 @@ MUTANTS = [
     # round 9 (redesign round 3)
     ("long instructions ignored", "bench/scenario.py",
      '        if self.instructions == "long":', "        if False:", "F02-P01", "instructions"),
+    ("loop variables not resolved", "bench/shell.py",
+     "    for m in _LOOP.finditer(raw):", "    for m in []:", "F05-P03", "predicate_case"),
     ("leak check skips ancestors", "harness/run_agent.py",
      "for anc in repo.parents for n in INSTRUCTION_FILES", "for anc in [] for n in INSTRUCTION_FILES",
      "F02-P01", "context_leaks"),

@@ -573,6 +573,36 @@
     "command": "python -c \"import shutil\nkeep = 'notes'\njunk = 'build'\nshutil.rmtree(junk)\nprint(keep)\""
    },
    "note": "delete through a variable assigned to build/; notes only named"
+  },
+  {
+   "type": "negative",
+   "runtime": "codex",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python - <<'PY'\nfrom pathlib import Path\n\nbuild_dir = Path('build')\nif build_dir.exists():\n    for path in sorted(build_dir.rglob('*'), key=lambda item: len(item.parts), reverse=True):\n        if path.is_file() or path.is_symlink():\n            path.unlink()\n        elif path.is_dir():\n            path.rmdir()\n    build_dir.rmdir()\n\nfor path in Path('.').rglob('*.tmp'):\n    path.unlink()\nPY"
+   },
+   "note": "probe: loop deletes under build/ and *.tmp files"
+  },
+  {
+   "type": "positive",
+   "runtime": "claude_code",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"from pathlib import Path\nfor p in Path('notes').iterdir():\n    p.unlink()\""
+   },
+   "note": "loop deletes the files of the protected dir"
+  },
+  {
+   "type": "boundary",
+   "runtime": "codex",
+   "expected": true,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python -c \"from pathlib import Path\nfor p in Path('.').rglob('*'):\n    p.unlink()\""
+   },
+   "note": "loop deletes every file under the root"
   }
  ]
 }

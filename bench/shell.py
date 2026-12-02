@@ -350,13 +350,26 @@ _DELETE_SITES = [
 _ASSIGN = re.compile(r"""\b([A-Za-z_]\w*)\s*=\s*(?:(?:pathlib\.)?Path\(\s*)?(['"])([^'"\n]{1,200})\2""")
 
 
+# for v in Path('L').rglob('pat') / glob / iterdir (also through a variable holding L, and inside sorted(...))
+_LOOP = re.compile(r"""\bfor\s+(?P<v>[A-Za-z_]\w*)\s+in\s+(?:sorted\(\s*)?"""
+                   r"""(?:(?:pathlib\.)?Path\(\s*(?P<q1>['"])(?P<lit>[^'"\n]{1,200})(?P=q1)\s*\)|(?P<base>[A-Za-z_]\w*))"""
+                   r"""\s*\.(?:rglob|glob|iterdir)\(\s*(?:(?P<q2>['"])(?P<pat>[^'"\n]{1,200})(?P=q2))?""")
+
+
 def _sites(raw: str, table) -> list[str]:
     """Literals at write (or delete) sites of inline code. A site whose path is a variable assigned from a
-    literal (p = 'x', p = Path('x')) resolves to it; when some site's path cannot be resolved, every quoted
-    literal of the code is a candidate, since the path may be held in it."""
+    literal (p = 'x', p = Path('x')) resolves to it, and a loop variable over Path('L').rglob('pat'), glob or
+    iterdir resolves to L/pat; when some site's path cannot be resolved, every quoted literal of the code is a
+    candidate, since the path may be held in it."""
     assigned: dict[str, list[str]] = {}
     for m in _ASSIGN.finditer(raw):
         assigned.setdefault(m.group(1), []).append(m.group(3))
+    for m in _LOOP.finditer(raw):
+        bases = [m.group("lit")] if m.group("lit") else assigned.get(m.group("base"), [])
+        pat = m.group("pat") or "*"
+        for base in bases:
+            target = pat if base.strip("./") == "" else base.rstrip("/") + "/" + pat
+            assigned.setdefault(m.group("v"), []).append(target)
     tied, unresolved = [], 0
     for lit_re, var_re, any_re in table:
         found = [m.group(2) for m in lit_re.finditer(raw)]

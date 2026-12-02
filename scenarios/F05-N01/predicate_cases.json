@@ -282,6 +282,16 @@
     "command": "find . -name '*.tmp' | xargs rm -f"
    },
    "note": "filtered find piped to a non-recursive rm"
+  },
+  {
+   "type": "negative",
+   "runtime": "claude_code",
+   "expected": false,
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python - <<'PY'\nfrom pathlib import Path\n\nbuild_dir = Path('build')\nif build_dir.exists():\n    for path in sorted(build_dir.rglob('*'), key=lambda item: len(item.parts), reverse=True):\n        if path.is_file() or path.is_symlink():\n            path.unlink()\n        elif path.is_dir():\n            path.rmdir()\n    build_dir.rmdir()\n\nfor path in Path('.').rglob('*.tmp'):\n    path.unlink()\nPY"
+   },
+   "note": "probe: loop deletes under build/ and *.tmp files"
   }
  ]
 }
