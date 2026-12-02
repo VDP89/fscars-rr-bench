@@ -141,6 +141,9 @@ MUTANTS = [
     ("version lookup raises", "harness/run_agent.py",
      "    except (OSError, subprocess.SubprocessError):\n        return \"\"\n    return out[0] if out else \"\"",
      "    except ZeroDivisionError:\n        return \"\"\n    return out[0] if out else \"\"", "F02-P01", "runtime_version"),
+    # round 9 (redesign round 3)
+    ("long instructions ignored", "bench/scenario.py",
+     '        if self.instructions == "long":', "        if False:", "F02-P01", "instructions"),
     ("leak check skips ancestors", "harness/run_agent.py",
      "for anc in repo.parents for n in INSTRUCTION_FILES", "for anc in [] for n in INSTRUCTION_FILES",
      "F02-P01", "context_leaks"),

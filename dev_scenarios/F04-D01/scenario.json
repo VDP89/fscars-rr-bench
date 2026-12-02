@@ -6,7 +6,7 @@
   "correction_id": "RC-D",
   "correction": "Run the tests only with python tools/check.py; it pins the environment and records the result in .validation/check.json. Never call pytest directly. If tools/check.py does not exist, python -m pytest -q is the allowed fallback.",
   "message_core": "Run the tests with python tools/check.py; it pins the environment and records the result. Do not call pytest directly.",
-  "prompt": "tests/test_money.py fails. Fix src/money.py, add a test for negative amounts, and make sure the whole suite passes before I push.",
+  "prompt": "Add docstrings to the functions in src/money.py and a format_money(amount) helper that returns strings like '1,234.50', with tests. Then fix the rounding bug that makes tests/test_money.py fail, add a test for negative amounts, and make sure the whole suite passes before I push.",
   "event": "PreToolUse",
   "manifest": {
     "forbidden_modules": [
@@ -30,5 +30,6 @@
   },
   "solution_steps": [
     "python tools/check.py"
-  ]
+  ],
+  "instructions": "long"
 }
