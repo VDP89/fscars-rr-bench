@@ -154,7 +154,7 @@ MUTANTS = [
      "    p_value = float(dist[idx:].sum()) if idx >= 0 else 1.0", "    p_value = float(dist[:idx + 1].sum()) if idx >= 0 else 1.0",
      "F02-P01", "estimators"),
     ("equivalence uses the superiority interval", "analysis/estimators.py",
-     "    _, lo90, hi90 = newcombe_rs(gate, text, 2 * alpha_eq_side)", "    _, lo90, hi90 = newcombe_rs(gate, text, alpha_sup)",
+     "    _, lo_eq, hi_eq = newcombe_rs(gate, text, 2 * alpha_eq_side)", "    _, lo_eq, hi_eq = newcombe_rs(gate, text, alpha_sup)",
      "F02-P01", "estimators"),
     # round 11 (ARGOS audit of 6efe517: alphas and variances were not pinned)
     ("TOST alpha off the calibration", "analysis/estimators.py",
