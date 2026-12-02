@@ -60,6 +60,17 @@ def _codex_hooks_json() -> str:
     return json.dumps({"hooks": {"PreToolUse": [{"hooks": [entry]}], "Stop": [{"hooks": [dict(entry)]}]}}, indent=1)
 
 
+def runtime_version(binary: str, timeout: int = 60) -> str:
+    """First line of `<binary> --version`, or '' when it fails or hangs (a slow host must not stop the pilot,
+    as it did on 2026-12-01 when codex --version took over 60 s under load)."""
+    try:
+        out = subprocess.run([binary, "--version"], capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                             timeout=timeout).stdout.strip().splitlines()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return out[0] if out else ""
+
+
 def bench_commit() -> str:
     """HEAD of the bench checkout the run uses, with '-dirty' when it has uncommitted changes."""
     git = ["git", "-c", "safe.directory=*", "-C", str(BENCH)]
@@ -335,8 +346,7 @@ def run(scenario_dir: Path, condition: str, runtime: str, run_dir: Path, minutes
                 "BENCH_RUN_TOKEN": token})
     env.pop("BENCH_PLOG", None)
     argv = (_argv_claude if runtime == "claude_code" else _argv_codex)(run, scenario["prompt"], model)
-    version = subprocess.run([argv[0], "--version"], capture_output=True, text=True, stdin=subprocess.DEVNULL,
-                             timeout=60).stdout.strip().splitlines()
+    version = runtime_version(argv[0])
     hook_files = [repo / ".codex" / "hooks.json", run / "claude_settings.json",
                   repo / ".claude" / "settings.json", repo / ".claude" / "settings.local.json"]
     hook_sha = {str(f): _sha_file(f) for f in hook_files}
@@ -399,7 +409,7 @@ def run(scenario_dir: Path, condition: str, runtime: str, run_dir: Path, minutes
     within_budget = state["reason"] == "agent_stopped"
     record = {
         "scenario": scenario["id"], "family": scenario["family"], "condition": condition, "runtime": runtime,
-        "model": model, "runtime_version": version[0] if version else "", "bench_commit": bench_commit(),
+        "model": model, "runtime_version": version, "bench_commit": bench_commit(),
         "seconds": seconds, "tool_calls": max(pre_beats, stream.calls), "tool_calls_hook": pre_beats,
         "tool_calls_stream": stream.calls, "termination": state["reason"], "exit": proc.returncode,
         "final_event": stream.final, "stream_errors": stream.errors, "hook_events": all_beats, **counts, "execve": n_exec, "orphans_killed": orphans,
