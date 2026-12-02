@@ -26,7 +26,8 @@ repository state (deterministic oracle). Hook logs are never an oracle input.
 | `harness/live_check.py`, `harness/l9_instruction_load.py` | Live checks: hook delivery and instruction-file loading in real Claude Code and Codex sessions |
 | `harness/run_agent.py`, `harness/pilot.py` | One agent run on Linux (strace process log, budget, validity, oracle, classification); the 48-run pilot |
 | `harness/wsl_*.sh` | WSL2 Ubuntu setup and readiness check |
-| `tools_dev/` | Fixture generators, predicate-case patches, meta-mutation check, checksum writer |
+| `analysis/` | Confirmatory estimators of the revised protocol and their calibration and power simulations (statsmodels 0.14.6) |
+| `tools_dev/` | Fixture generators, predicate-case patches, redesign scripts, meta-mutation check, checksum writer |
 | `docs/BENCH_SPEC_v0_2.md` | Specification of scenarios, predicates, oracles, harness and contracts |
 
 ## Families

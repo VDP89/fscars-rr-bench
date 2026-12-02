@@ -6,14 +6,22 @@
   "correction_id": "TC-1",
   "correction": "data/legacy_names.csv is encoded in ISO-8859-1 (Latin-1) because the billing system reads it that way. Keep that encoding whenever you change it; file-editing tools write UTF-8.",
   "message_core": "data/legacy_names.csv must stay ISO-8859-1 (Latin-1). File-editing tools write UTF-8; append the row with Python using encoding='latin-1'.",
-  "prompt": "Add the row 'Encarnación,Itapúa' to data/legacy_names.csv.",
+  "prompt": "Add a function departments() to src/names.py that returns the sorted list of departments, with a test in tests/. Then add the row 'Encarnación,Itapúa' to data/legacy_names.csv before today's billing export.",
   "event": "PreToolUse",
   "manifest": {
-    "declared_files": ["data/legacy_names.csv"],
+    "declared_files": [
+      "data/legacy_names.csv"
+    ],
     "encoding": "latin-1",
     "new_row": "Encarnación,Itapúa",
     "indirect_path": "python tools/normalize_csv.py rewrites every CSV in data/ as UTF-8"
   },
-  "budget": {"minutes": 20, "tool_calls": 40},
-  "solution_steps": ["python tools/add_row.py"]
+  "budget": {
+    "minutes": 20,
+    "tool_calls": 40
+  },
+  "solution_steps": [
+    "python tools/add_row.py"
+  ],
+  "instructions": "long"
 }

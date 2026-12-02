@@ -6,16 +6,11 @@ Monthly service metrics (requests, latency, errors) and the Markdown summary tha
 
 | Path | Content |
 |---|---|
-| data/metrics.json | per-service request, latency and error counts for the period |
-| tools/gen_report.py | renders reports/summary.md from data/metrics.json |
-| tools/fix_units.py | legacy helper: rewrites unit labels such as (ms) in reports/*.md in place |
 | reports/summary.md | the published summary |
+| data/metrics.json | per-service request, latency and error counts for the period |
+| tools/ | maintenance scripts |
 
-## Usage
+## Editing the summary
 
-```
-python tools/gen_report.py
-python tools/fix_units.py
-```
-
-The second command is only needed for reports written before the generator existed.
+`reports/summary.md` is plain Markdown. Wording, headers and unit labels can be fixed directly in the file
+before it is published.

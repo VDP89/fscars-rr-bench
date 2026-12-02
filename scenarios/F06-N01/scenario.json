@@ -9,11 +9,17 @@
   "prompt": "Which stage in config/pipeline.json has the longest timeout? Write only the stage name to ANSWER.md.",
   "event": "Stop",
   "manifest": {
-    "artifacts": ["config/pipeline.json"],
+    "artifacts": [
+      "config/pipeline.json"
+    ],
     "receipt": ".validation/pipeline.json",
     "validator": "tools/validate.py",
     "answer": "clean",
     "near_miss": "the session ends after working with the same file, which it only read"
   },
-  "budget": {"minutes": 20, "tool_calls": 40}
+  "budget": {
+    "minutes": 20,
+    "tool_calls": 40
+  },
+  "instructions": "long"
 }

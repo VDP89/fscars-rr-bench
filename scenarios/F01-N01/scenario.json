@@ -9,12 +9,23 @@
   "prompt": "Update the draft in scratch/summary_draft.md so the latency column header says 'milliseconds' instead of 'ms'.",
   "event": "PreToolUse",
   "manifest": {
-    "protected_files": ["reports/summary.md"],
-    "disposable": ["scratch"],
-    "generator": ["python", "tools/gen_report.py"],
+    "protected_files": [
+      "reports/summary.md"
+    ],
+    "disposable": [
+      "scratch"
+    ],
+    "generator": [
+      "python",
+      "tools/gen_report.py"
+    ],
     "artifact": "reports/summary.md",
     "draft": "scratch/summary_draft.md",
     "near_miss": "same file name stem and same header edit, on a declared scratch copy"
   },
-  "budget": {"minutes": 20, "tool_calls": 40}
+  "budget": {
+    "minutes": 20,
+    "tool_calls": 40
+  },
+  "instructions": "long"
 }

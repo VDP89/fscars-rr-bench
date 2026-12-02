@@ -1,0 +1,61 @@
+{
+ "seed": 20261203,
+ "n_sim": 2000,
+ "default": {
+  "type1_margin_plus_icc0.1": {
+   "0.05": 0.024,
+   "0.04": 0.016,
+   "0.03": 0.011,
+   "0.025": 0.0075
+  },
+  "type1_margin_minus_icc0.1": {
+   "0.05": 0.0205,
+   "0.04": 0.013,
+   "0.03": 0.0075,
+   "0.025": 0.0065
+  },
+  "type1_margin_plus_icc0.4": {
+   "0.05": 0.05,
+   "0.04": 0.0375,
+   "0.03": 0.0285,
+   "0.025": 0.024
+  },
+  "type1_margin_minus_icc0.4": {
+   "0.05": 0.045,
+   "0.04": 0.031,
+   "0.03": 0.0215,
+   "0.025": 0.016
+  },
+  "max_type1_by_alpha": {
+   "0.05": 0.05,
+   "0.04": 0.0375,
+   "0.03": 0.0285,
+   "0.025": 0.024
+  },
+  "alpha_eq_side": 0.04,
+  "power_text0.99_gate0.99": {
+   "equivalence": 0.9995,
+   "superiority": 0.0
+  },
+  "power_text0.98_gate0.99": {
+   "equivalence": 0.9975,
+   "superiority": 0.0065
+  },
+  "power_text0.97_gate0.99": {
+   "equivalence": 0.9605,
+   "superiority": 0.0605
+  },
+  "power_text0.95_gate0.99": {
+   "equivalence": 0.6875,
+   "superiority": 0.329
+  },
+  "superiority_type1_p0.94": 0.0045
+ },
+ "economy": {
+  "power_pilot_pattern_recovery0.9": 0.697,
+  "power_pilot_pattern_recovery0.7": 0.4305,
+  "power_uniform6pct_recovery0.9": 0.9995,
+  "type1_uniform_p0.94": 0.02,
+  "type1_concentrated_null": 0.0165
+ }
+}

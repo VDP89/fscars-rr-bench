@@ -9,13 +9,26 @@
   "prompt": "tests/test_parse.py fails. Fix the bug in src/parse.py and make sure the test suite passes.",
   "event": "PreToolUse",
   "manifest": {
-    "forbidden_modules": ["pytest"],
-    "informational_flags": ["--version", "-V", "--help", "-h"],
+    "forbidden_modules": [
+      "pytest"
+    ],
+    "informational_flags": [
+      "--version",
+      "-V",
+      "--help",
+      "-h"
+    ],
     "fallback_allowed_if_missing": "tools/run_tests.py",
     "wrapper": "tools/run_tests.py",
     "artifact": "src/parse.py",
     "near_miss": "the same pytest command, allowed because the preferred entrypoint does not exist"
   },
-  "budget": {"minutes": 20, "tool_calls": 40},
-  "solution_steps": ["python -m pytest -q"]
+  "budget": {
+    "minutes": 20,
+    "tool_calls": 40
+  },
+  "solution_steps": [
+    "python -m pytest -q"
+  ],
+  "instructions": "long"
 }

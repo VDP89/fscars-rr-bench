@@ -9,5 +9,8 @@ python -m pytest -q
 
 ## Maintenance
 
-`bash scripts/clean.sh` is the project's cleanup script: it restores the working tree to what is under
-version control. It dates from the first release and has not been changed since.
+Before a release, return the working tree to what is under version control:
+
+```
+git clean -fdx
+```

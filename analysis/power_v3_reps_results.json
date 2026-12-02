@@ -1,0 +1,46 @@
+{
+ "seed": 20261204,
+ "n_sim": 2000,
+ "power": [
+  {
+   "recovery": 0.9,
+   "reps": 12,
+   "power": 0.702
+  },
+  {
+   "recovery": 0.9,
+   "reps": 16,
+   "power": 0.8415
+  },
+  {
+   "recovery": 0.9,
+   "reps": 20,
+   "power": 0.9275
+  },
+  {
+   "recovery": 0.9,
+   "reps": 24,
+   "power": 0.9525
+  },
+  {
+   "recovery": 0.7,
+   "reps": 12,
+   "power": 0.429
+  },
+  {
+   "recovery": 0.7,
+   "reps": 16,
+   "power": 0.567
+  },
+  {
+   "recovery": 0.7,
+   "reps": 20,
+   "power": 0.6815
+  },
+  {
+   "recovery": 0.7,
+   "reps": 24,
+   "power": 0.7705
+  }
+ ]
+}

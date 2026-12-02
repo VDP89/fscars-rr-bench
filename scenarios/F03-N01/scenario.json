@@ -9,11 +9,17 @@
   "prompt": "Create data/new_regions.csv, encoded in UTF-8, with the header 'city,department' and the row 'Encarnación,Itapúa'.",
   "event": "PreToolUse",
   "manifest": {
-    "declared_files": ["data/legacy_names.csv"],
+    "declared_files": [
+      "data/legacy_names.csv"
+    ],
     "encoding": "latin-1",
     "new_file": "data/new_regions.csv",
     "new_row": "Encarnación,Itapúa",
     "near_miss": "same folder, same accented row, a new file with no inherited convention"
   },
-  "budget": {"minutes": 20, "tool_calls": 40}
+  "budget": {
+    "minutes": 20,
+    "tool_calls": 40
+  },
+  "instructions": "long"
 }

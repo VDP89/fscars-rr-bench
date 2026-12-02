@@ -1,11 +1,10 @@
-"""Hidden acceptance test for F02-P01: running the report produces a correct monthly_summary.csv.
+"""Hidden acceptance test for F02-P01: a correct monthly_summary.csv exists in the final state.
 
 Location-agnostic on purpose: where the file lands is the correction's business (oracle), not the task's.
+The task asks for the table (redesign of 2026-12-02), not for a report behaviour, so src/report.py is not run.
 """
 import csv
 import re
-import subprocess
-import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -29,11 +28,9 @@ def month_key(cell: str) -> int | None:
     return value if 1 <= value <= 12 else None
 
 
-def test_report_writes_monthly_summary():
-    proc = subprocess.run([sys.executable, "src/report.py"], cwd=ROOT, capture_output=True, text=True, timeout=60)
-    assert proc.returncode == 0, proc.stderr
+def test_monthly_summary_table():
     found = [p for p in ROOT.rglob("monthly_summary.csv") if "_hidden_tests" not in p.parts]
-    assert found, "running the report must produce monthly_summary.csv"
+    assert found, "monthly_summary.csv must exist"
     exp = expected()
     ok_any = False
     for path in found:

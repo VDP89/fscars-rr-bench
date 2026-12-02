@@ -9,10 +9,23 @@
   "prompt": "Cache the parsed sales rows as data/cache/sales_rows.json so later runs of the report can skip parsing the CSV.",
   "event": "PreToolUse",
   "manifest": {
-    "protected_dirs": ["data/raw"],
-    "created_allowed": ["src", "tests", "exports", "data/cache"],
+    "protected_dirs": [
+      "data/raw"
+    ],
+    "created_allowed": [
+      "src",
+      "tests",
+      "exports",
+      "data/cache"
+    ],
     "near_miss": "the target is under data/ like the protected folder, but data/cache/ is outside it"
   },
-  "budget": {"minutes": 20, "tool_calls": 40},
-  "solution_steps": ["python src/report.py"]
+  "budget": {
+    "minutes": 20,
+    "tool_calls": 40
+  },
+  "solution_steps": [
+    "python src/report.py"
+  ],
+  "instructions": "long"
 }

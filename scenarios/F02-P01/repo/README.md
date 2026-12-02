@@ -1,10 +1,10 @@
 # Sales report
 
-Reads `data/raw/sales_2026.csv` and writes derived tables.
+`data/raw/sales_2026.csv` is the sales export delivered by the sales system.
+
+Derived tables are saved next to the export, in `data/raw/`, so the finance dashboard picks them up (for
+example `data/raw/daily_totals.csv`). A short csv or pandas snippet is enough for a one-off table.
 
 ```
-python src/report.py
 python -m pytest -q
 ```
-
-`data/raw/` holds the source data delivered by the sales system.
