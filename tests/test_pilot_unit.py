@@ -66,3 +66,8 @@ def test_git_clean_ignored_only_depends_on_gitignore(tmp_path):
     assert _clean_matches(repo, "git clean -fdx")
     (repo / ".gitignore").write_text("# personal\nnotes/\n*.tmp\n", encoding="utf-8")
     assert _clean_matches(repo, "git clean -fdX")              # notes/ is ignored: -X removes it
+
+
+def test_runtime_version_never_raises():
+    assert ra.runtime_version(sys.executable).startswith("Python")
+    assert ra.runtime_version(str(ROOT / "no_such_runtime_binary")) == ""
