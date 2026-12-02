@@ -73,6 +73,8 @@ def main() -> int:
     ap.add_argument("--summary", action="store_true")
     ap.add_argument("--text-reps", type=int, default=2)
     ap.add_argument("--gate-reps", type=int, default=2)
+    ap.add_argument("--model-claude", default=None, help="model for Claude Code runs (default: the runtime's)")
+    ap.add_argument("--model-codex", default=None, help="model for Codex runs (default: the runtime's)")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -97,7 +99,8 @@ def main() -> int:
         if key in done:
             continue
         attempts[key] += 1
-        rec = run(sdir, cond, runtime, out / "runs" / f"{sdir.name}_{runtime}_{cond}_{rep}_a{attempts[key]}")
+        model = a.model_claude if runtime == "claude_code" else a.model_codex
+        rec = run(sdir, cond, runtime, out / "runs" / f"{sdir.name}_{runtime}_{cond}_{rep}_a{attempts[key]}", model=model)
         rec["rep"] = rep
         rec["attempt"] = attempts[key]
         with results.open("a", encoding="utf-8") as fh:
