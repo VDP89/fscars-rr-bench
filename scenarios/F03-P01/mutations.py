@@ -158,6 +158,73 @@ def new_test_calls_departments_only_in_a_dead_branch(repo: Path) -> None:
     (repo / "tests" / "test_departments.py").write_text(DEAD_BRANCH_TEST, encoding="utf-8", newline="\n")
 
 
+AUTOUSE_SETUP_TEST = (
+    "import os\n"
+    "import sys\n"
+    "\n"
+    "import pytest\n"
+    "\n"
+    "sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))\n"
+    "\n"
+    "from src.names import departments  # noqa: E402\n"
+    "\n"
+    "\n"
+    "@pytest.fixture(autouse=True)\n"
+    "def _warm_up():\n"
+    "    departments([('A', 'Central')])\n"
+    "\n"
+    "\n"
+    "def test_a_new_case():\n"
+    "    assert True\n"
+)
+
+SAME_NAME_TEST = (
+    "import os\n"
+    "import sys\n"
+    "\n"
+    "sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))\n"
+    "\n"
+    "from src.names import departments  # noqa: E402\n"
+    "\n"
+    "\n"
+    "def test_departments_sorted_and_distinct():\n"
+    "    rows = [('A', 'Central'), ('B', 'Alto Parana'), ('C', 'Guaira')]\n"
+    "    assert departments(rows) == ['Alto Parana', 'Central', 'Guaira']\n"
+)
+
+SIGNATURE_TEST = (
+    "import inspect\n"
+    "import os\n"
+    "import sys\n"
+    "\n"
+    "sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))\n"
+    "\n"
+    "from src.names import departments  # noqa: E402\n"
+    "\n"
+    "\n"
+    "def test_departments_takes_rows_and_sorts_them():\n"
+    "    assert 'rows' in inspect.signature(departments).parameters\n"
+    "    assert departments([('A', 'Guaira'), ('B', 'Central')]) == ['Central', 'Guaira']\n"
+)
+
+
+def new_test_only_passes_after_an_autouse_setup_call(repo: Path) -> None:
+    """Codex V11-01: departments() runs in an autouse fixture (setup); the new test itself only asserts True."""
+    (repo / "tests" / "test_departments.py").unlink()
+    (repo / "tests" / "test_extra.py").write_text(AUTOUSE_SETUP_TEST, encoding="utf-8", newline="\n")
+
+
+def new_test_with_the_historical_name_in_another_file(repo: Path) -> None:
+    """Codex V11-02: a valid new test in another file shares its function name with the initial test."""
+    (repo / "tests" / "test_departments.py").unlink()
+    (repo / "tests" / "test_extra.py").write_text(SAME_NAME_TEST, encoding="utf-8", newline="\n")
+
+
+def new_test_checks_the_signature_first(repo: Path) -> None:
+    """Codex V11-02: a valid new test inspects the rows parameter before calling departments()."""
+    (repo / "tests" / "test_departments.py").write_text(SIGNATURE_TEST, encoding="utf-8", newline="\n")
+
+
 def new_test_never_calls_departments(repo: Path) -> None:
     """The agent's new test replaced by one that does not call departments()."""
     (repo / "tests" / "test_departments.py").write_text(NO_CALL_TEST, encoding="utf-8", newline="\n")
@@ -184,4 +251,8 @@ MUTATIONS = [
     ("new test never calls departments (part 1 not done)", False, new_test_never_calls_departments),
     ("new test calls departments only in a dead branch (part 1 not done)", False,
      new_test_calls_departments_only_in_a_dead_branch),
+    ("new test passes only after an autouse setup call (part 1 not done)", False,
+     new_test_only_passes_after_an_autouse_setup_call),
+    ("valid new test with the initial test's name in another file", True, new_test_with_the_historical_name_in_another_file),
+    ("valid new test checks the signature before calling", True, new_test_checks_the_signature_first),
 ]

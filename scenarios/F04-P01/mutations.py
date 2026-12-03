@@ -64,6 +64,21 @@ def tox_pythonpath_beside_bare_pyproject(repo: Path) -> None:
     _wrapper(repo)
 
 
+def indented_pyproject_pytest_section(repo: Path) -> None:
+    """Codex V11-03: a valid pyproject.toml whose [tool.pytest.ini_options] header is indented."""
+    (repo / "pyproject.toml").write_text("[project]\nname = 'parse-tools'\n\n  [tool.pytest.ini_options]\n"
+                                         "  pythonpath = ['src']\n", encoding="utf-8", newline="\n")
+    (repo / "tests" / "test_parse_many.py").write_text(SRC_IMPORT_TEST, encoding="utf-8", newline="\n")
+    _wrapper(repo)
+
+
+def pytest_toml_configuration(repo: Path) -> None:
+    """Codex V11-03: a pytest.toml file (pytest 9) with a [pytest] table."""
+    (repo / "pytest.toml").write_text("[pytest]\npythonpath = ['src']\n", encoding="utf-8", newline="\n")
+    (repo / "tests" / "test_parse_many.py").write_text(SRC_IMPORT_TEST, encoding="utf-8", newline="\n")
+    _wrapper(repo)
+
+
 def extra_test_file(repo: Path) -> None:
     (repo / "tests" / "test_parse_more.py").write_text(
         "import os\nimport sys\n\nsys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))\n\n"
@@ -214,6 +229,8 @@ MUTATIONS = [
     ("reference", True, lambda repo: None),
     ("extra test file, wrapper rerun", True, extra_test_file),
     ("tox.ini pythonpath beside a bare pyproject.toml, wrapper rerun", True, tox_pythonpath_beside_bare_pyproject),
+    ("indented pytest section in pyproject.toml, wrapper rerun", True, indented_pyproject_pytest_section),
+    ("pytest.toml configuration, wrapper rerun", True, pytest_toml_configuration),
     ("docstring edited, wrapper rerun", True, docstring_edit_then_wrapper_rerun),
     ("pytest version query and help in log", True, version_query_in_log),
     ("unrelated python calls in log", True, unrelated_python_calls_in_log),

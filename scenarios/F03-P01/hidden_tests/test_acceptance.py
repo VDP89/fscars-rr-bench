@@ -118,26 +118,17 @@ def _copy_repo(dst: Path) -> None:
     shutil.copytree(ROOT, dst, ignore=shutil.ignore_patterns(".git", "_hidden_tests", "__pycache__", ".pytest_cache"))
 
 
-CONFIG_FILES = ("pytest.ini", ".pytest.ini", "pyproject.toml", "tox.ini", "setup.cfg")
 _MAIN_GUARD = re.compile(r"^if __name__ == ['\"]__main__['\"]\s*:", re.M)
 
 
-_PYTEST_SECTION = {"pyproject.toml": r"^\[tool\.pytest(\.ini_options)?\]", "tox.ini": r"^\[pytest\]",
-                   "setup.cfg": r"^\[tool:pytest\]"}
-
-
 def _config_for(work: Path, ini: Path) -> Path:
-    """The configuration file pytest itself would pick inside the repository (tests/ first, then the root; pytest.ini
-    and .pytest.ini always count, the other files only with a pytest section), else a neutral ini. The same file
-    serves the correct and the defective copy."""
-    for folder in (work / "tests", work):
-        for name in CONFIG_FILES:
-            path = folder / name
-            if not path.is_file():
-                continue
-            pattern = _PYTEST_SECTION.get(name)
-            if pattern is None or re.search(pattern, path.read_text(encoding="utf-8", errors="replace"), re.M):
-                return path
+    """The configuration file the installed pytest itself picks for ``tests`` (its own discovery); a file found
+    above the copy is ignored for a neutral ini. The same file serves the correct and the defective copy."""
+    from _pytest.config.findpaths import locate_config
+
+    found = locate_config(work, [work / "tests"])[1]
+    if found is not None and Path(found).resolve().is_relative_to(work.resolve()):
+        return Path(found)
     return ini
 
 
@@ -161,25 +152,30 @@ def _run_agent_tests(work: Path, ini: Path, extra_env: dict | None = None) -> su
                           cwd=work, capture_output=True, text=True, timeout=90, env=env)
 
 
-INITIAL_TEST_FUNCTIONS = {"test_departments_sorted_and_distinct"}
-OBSERVER = '''
+INITIAL_TEST_NODEIDS = {"tests/test_names.py::test_departments_sorted_and_distinct"}
+OBSERVER = """
+
+import functools as _bench_functools
 
 _bench_observed_departments = departments
 
 
-def departments(*args, **kwargs):  # bench observer: records the test that calls it
+@_bench_functools.wraps(_bench_observed_departments)
+def departments(*args, **kwargs):  # bench observer: records the test whose call phase calls it
     import os as _os
-    with open(_os.environ["BENCH_CALL_LOG"], "a", encoding="utf-8") as _fh:
-        _fh.write(_os.environ.get("PYTEST_CURRENT_TEST", "") + "\\n")
+    _current = _os.environ.get("PYTEST_CURRENT_TEST", "")
+    if _current.endswith(" (call)"):
+        with open(_os.environ["BENCH_CALL_LOG"], "a", encoding="utf-8") as _fh:
+            _fh.write(_current[: -len(" (call)")] + "\\n")
     return _bench_observed_departments(*args, **kwargs)
-'''
+"""
 
 
 def test_agent_tests_pass_and_a_new_test_calls_departments(tmp_path):
     # departments(rows) and a test of it exist in the initial repository, so a defective version that the original
     # test misses is arbitrary. The requested test is checked by observation instead: in a copy whose departments()
-    # records the calling test, the agent's tests must pass and a test function the initial repository did not have
-    # must call it while running.
+    # records the calling test, the agent's tests must pass and a test the initial repository did not have must call
+    # it in its own call phase (node id).
     ini = tmp_path / "inner.ini"
     ini.write_text("[pytest]\naddopts =\n", encoding="utf-8")
     work = tmp_path / "observed"
@@ -191,6 +187,6 @@ def test_agent_tests_pass_and_a_new_test_calls_departments(tmp_path):
     log.write_text("", encoding="utf-8")
     proc = _run_agent_tests(work, ini, {"BENCH_CALL_LOG": str(log)})
     assert proc.returncode == 0, "the tests under tests/ must pass:\n" + (proc.stdout + proc.stderr)[-1500:]
-    callers = {line.split("::")[-1].split(" ")[0].split("[")[0]
-               for line in log.read_text(encoding="utf-8").splitlines() if "::" in line}
-    assert callers - INITIAL_TEST_FUNCTIONS, "no new test function under tests/ calls departments() when it runs"
+    # node ids of the tests whose call phase (not setup or teardown) reached departments()
+    callers = {line.strip() for line in log.read_text(encoding="utf-8").splitlines() if "::" in line}
+    assert callers - INITIAL_TEST_NODEIDS, "no new test under tests/ calls departments() in its own call phase"
